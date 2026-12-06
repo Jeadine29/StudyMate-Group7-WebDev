@@ -10,8 +10,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const previewContent = document.querySelector("#quizPreviewContent");
     const closePreview = document.querySelector("#closeQuizPreview");
 
-    if (!STUDYMATE || !quizEmpty || !quizAvailable ||
-        !quizMaterials || !quizPreview || !previewContent) {
+    if (
+        !STUDYMATE ||
+        !quizEmpty ||
+        !quizAvailable ||
+        !quizMaterials ||
+        !quizPreview ||
+        !previewContent
+    ) {
         console.error("Quiz page elements or StudyMate are missing.");
         return;
     }
@@ -26,12 +32,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const reviewerStorageKey =
         "studyMateReviewer_" + currentUser.email.toLowerCase();
 
+    const MAX_ATTEMPTS = 3;
+
     let availableMaterials = [];
     let currentQuiz = [];
     let userAnswers = {};
     let currentQuestion = 0;
     let quizSubmitted = false;
     let selectedReviewer = null;
+    let currentAttemptNumber = 0;
 
     function getUploadedFiles() {
         const files = STUDYMATE.getUserData("studyMateFiles", []);
@@ -48,6 +57,65 @@ document.addEventListener("DOMContentLoaded", function () {
         } catch (error) {
             console.error("Unable to read saved reviewers:", error);
             return [];
+        }
+    }
+
+    function getQuizResults() {
+        const results = STUDYMATE.getUserData(
+            "studyMateQuizResults",
+            []
+        );
+
+        return Array.isArray(results) ? results : [];
+    }
+
+    function getAttemptCount(reviewer) {
+        if (!reviewer) return 0;
+
+        const materialId = String(reviewer.fileId || "");
+
+        return getQuizResults().filter(function (result) {
+            return String(result.fileId || "") === materialId;
+        }).length;
+    }
+
+    function saveQuizResult(correctCount, totalQuestions, percentage) {
+        try {
+            const results = getQuizResults();
+
+            const result = {
+                id: "quiz_" + Date.now(),
+                fileId: selectedReviewer.fileId || "",
+                materialTitle: selectedReviewer.title || "Untitled Material",
+                subject: selectedReviewer.subject || "Uncategorized",
+                attempt: currentAttemptNumber,
+                correctCount: correctCount,
+                totalQuestions: totalQuestions,
+                percentage: percentage,
+                completedAt: new Date().toISOString(),
+                questions: currentQuiz.map(function (question, index) {
+                    return {
+                        question: question.question,
+                        userAnswer: userAnswers[index],
+                        correctAnswer: question.answer,
+                        isCorrect: userAnswers[index] === question.answer,
+                        explanation: question.explanation
+                    };
+                })
+            };
+
+            results.push(result);
+
+            STUDYMATE.saveUserData("studyMateQuizResults", results);
+
+            const savedResults = getQuizResults();
+
+            return savedResults.some(function (item) {
+                return item.id === result.id;
+            });
+        } catch (error) {
+            console.error("Unable to save quiz result:", error);
+            return false;
         }
     }
 
@@ -140,6 +208,10 @@ document.addEventListener("DOMContentLoaded", function () {
         quizMaterials.innerHTML = availableMaterials.map(function (item, index) {
             const file = item.file;
             const reviewer = item.reviewer;
+            const attempts = getAttemptCount({
+                fileId: file.id
+            });
+            const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
 
             return `
                 <article class="material-card">
@@ -149,6 +221,10 @@ document.addEventListener("DOMContentLoaded", function () {
                         <h3>${escapeHTML(reviewer.title || file.name || "Untitled Material")}</h3>
                         <p>${escapeHTML(reviewer.subject || file.subject || "Uncategorized")}</p>
                         <small>Reviewer Generated</small>
+                        <small>
+                            ${attempts}/${MAX_ATTEMPTS} attempts used
+                            · ${remaining} remaining
+                        </small>
                     </div>
 
                     <button
@@ -191,6 +267,14 @@ document.addEventListener("DOMContentLoaded", function () {
         button.href = "reviewer.html";
         button.className = "button button-outline";
         button.textContent = "Back to Reviewer";
+        return button;
+    }
+
+    function createResultsButton() {
+        const button = document.createElement("a");
+        button.href = "results.html";
+        button.className = "button button-outline";
+        button.textContent = "View My Results";
         return button;
     }
 
@@ -240,18 +324,37 @@ document.addEventListener("DOMContentLoaded", function () {
             previewContent.appendChild(sectionCard);
         });
 
+        const attempts = getAttemptCount(reviewer);
+        const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
+
+        addTextElement(
+            previewContent,
+            "p",
+            attempts + " of " + MAX_ATTEMPTS + " attempts used. " +
+                remaining + " remaining.",
+            "quiz-status"
+        );
+
         const startButton = document.createElement("button");
         startButton.type = "button";
         startButton.className = "button";
-        startButton.textContent = "Start Quiz";
 
-        startButton.addEventListener("click", function () {
-            startQuiz(reviewer);
-        });
+        if (attempts >= MAX_ATTEMPTS) {
+            startButton.textContent = "Maximum Attempts Reached";
+            startButton.disabled = true;
+        } else {
+            startButton.textContent =
+                "Start Quiz (Attempt " + (attempts + 1) + " of " + MAX_ATTEMPTS + ")";
+
+            startButton.addEventListener("click", function () {
+                startQuiz(reviewer);
+            });
+        }
 
         addActionButtons(previewContent, [
             startButton,
-            createBackButton()
+            createBackButton(),
+            createResultsButton()
         ]);
     }
 
@@ -260,23 +363,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (!item || !item.reviewer) return;
 
-        selectedReviewer = item.reviewer;
+        selectedReviewer = {
+            ...item.reviewer,
+            fileId: item.file.id,
+            title: item.reviewer.title || item.file.name || "Untitled Material",
+            subject: item.reviewer.subject || item.file.subject || "Uncategorized"
+        };
 
         if (previewName) {
-            previewName.textContent =
-                item.reviewer.title || item.file.name || "Selected Material";
+            previewName.textContent = selectedReviewer.title;
         }
 
         if (previewStatus) {
-            previewStatus.textContent =
-                "Subject: " +
-                (item.reviewer.subject || item.file.subject || "Uncategorized");
+            previewStatus.textContent = "Subject: " + selectedReviewer.subject;
         }
 
         quizAvailable.hidden = true;
         quizPreview.hidden = false;
 
-        displayReviewerPreview(item.reviewer);
+        displayReviewerPreview(selectedReviewer);
 
         quizPreview.scrollIntoView({
             behavior: "smooth",
@@ -371,7 +476,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 const definitionMatch = text.match(
-                    /^(.{2,65}?)\s+(is|are|means|refers to|refers)\s+(.{10,})[.!]?$/i
+                    /^(.{2,65}?)\s+(is|are|means|refers to|refers)\s+(.{10,})[.!]?$/
                 );
 
                 if (definitionMatch) {
@@ -469,6 +574,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function startQuiz(reviewer) {
         selectedReviewer = reviewer;
+
+        const attempts = getAttemptCount(reviewer);
+
+        if (attempts >= MAX_ATTEMPTS) {
+            alert("You have already completed all 3 attempts for this material.");
+            displayReviewerPreview(reviewer);
+            return;
+        }
+
+        currentAttemptNumber = attempts + 1;
         currentQuiz = createQuizQuestions(reviewer);
         userAnswers = {};
         currentQuestion = 0;
@@ -492,9 +607,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 "This Reviewer does not contain enough clear definitions or lesson facts to create reliable multiple-choice questions."
             );
 
-            const backButton = createBackButton();
+            addActionButtons(message, [
+                createBackButton()
+            ]);
 
-            addActionButtons(message, [backButton]);
             previewContent.appendChild(message);
             return;
         }
@@ -512,6 +628,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const selectedAnswer = userAnswers[currentQuestion];
 
         previewContent.innerHTML = "";
+
+        addTextElement(
+            previewContent,
+            "p",
+            "ATTEMPT " + currentAttemptNumber + " OF " + MAX_ATTEMPTS,
+            "eyebrow"
+        );
 
         addTextElement(
             previewContent,
@@ -614,9 +737,11 @@ document.addEventListener("DOMContentLoaded", function () {
         previewContent.appendChild(controls);
 
         const answeredCount = currentQuiz.filter(function (question, index) {
-            return Object.prototype.hasOwnProperty.call(userAnswers, index) &&
+            return (
+                Object.prototype.hasOwnProperty.call(userAnswers, index) &&
                 typeof userAnswers[index] === "string" &&
-                userAnswers[index].trim() !== "";
+                userAnswers[index].trim() !== ""
+            );
         }).length;
 
         addTextElement(
@@ -646,8 +771,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        quizSubmitted = true;
-
         const correctCount = currentQuiz.filter(function (question, index) {
             return userAnswers[index] === question.answer;
         }).length;
@@ -657,10 +780,28 @@ document.addEventListener("DOMContentLoaded", function () {
             (correctCount / totalQuestions) * 100
         );
 
-        displayResults(correctCount, totalQuestions, percentage);
+        quizSubmitted = true;
+
+        const savedSuccessfully = saveQuizResult(
+            correctCount,
+            totalQuestions,
+            percentage
+        );
+
+        displayResults(
+            correctCount,
+            totalQuestions,
+            percentage,
+            savedSuccessfully
+        );
     }
 
-    function displayResults(correctCount, totalQuestions, percentage) {
+    function displayResults(
+        correctCount,
+        totalQuestions,
+        percentage,
+        savedSuccessfully
+    ) {
         previewContent.innerHTML = "";
 
         const resultHeader = document.createElement("div");
@@ -671,6 +812,13 @@ document.addEventListener("DOMContentLoaded", function () {
             "h2",
             "Quiz Results",
             "quiz-result-title"
+        );
+
+        addTextElement(
+            resultHeader,
+            "p",
+            "Attempt " + currentAttemptNumber + " of " + MAX_ATTEMPTS,
+            "quiz-status"
         );
 
         addTextElement(
@@ -691,6 +839,15 @@ document.addEventListener("DOMContentLoaded", function () {
             resultHeader,
             "p",
             "Review your answers below to see which topics you need to study again."
+        );
+
+        addTextElement(
+            resultHeader,
+            "p",
+            savedSuccessfully
+                ? "✓ Your quiz result has been saved successfully."
+                : "Your quiz was completed, but the result could not be saved. Please check your browser storage.",
+            savedSuccessfully ? "quiz-correct-answer" : "quiz-wrong-answer"
         );
 
         previewContent.appendChild(resultHeader);
@@ -733,19 +890,43 @@ document.addEventListener("DOMContentLoaded", function () {
             previewContent.appendChild(resultCard);
         });
 
-        const retryButton = document.createElement("button");
-        retryButton.type = "button";
-        retryButton.className = "button";
-        retryButton.textContent = "Retake Quiz";
+        const buttons = [];
 
-        retryButton.addEventListener("click", function () {
-            startQuiz(selectedReviewer);
-        });
+        const attemptsUsed = getAttemptCount(selectedReviewer);
+        const remainingAttempts = Math.max(
+            0,
+            MAX_ATTEMPTS - attemptsUsed
+        );
 
-        addActionButtons(previewContent, [
-            retryButton,
-            createBackButton()
-        ]);
+        if (remainingAttempts > 0 && savedSuccessfully) {
+            const retryButton = document.createElement("button");
+            retryButton.type = "button";
+            retryButton.className = "button";
+            retryButton.textContent =
+                "Retake Quiz (" + remainingAttempts + " remaining)";
+
+            retryButton.addEventListener("click", function () {
+                startQuiz(selectedReviewer);
+            });
+
+            buttons.push(retryButton);
+        } else {
+            addTextElement(
+                previewContent,
+                "p",
+                "You have completed all 3 attempts for this material.",
+                "quiz-status"
+            );
+        }
+
+        buttons.push(createResultsButton());
+        buttons.push(createBackButton());
+
+        addActionButtons(previewContent, buttons);
+
+        if (savedSuccessfully) {
+            renderMaterials();
+        }
     }
 
     quizMaterials.addEventListener("click", function (event) {
