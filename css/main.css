@@ -870,16 +870,21 @@ textarea {
     font-size: 0.75rem;
 }
 
+
 /* Quiz Questions */
+
 .quiz-form {
     display: grid;
-    gap: 18px;
+    gap: 20px;
 }
 
 .question-card {
     min-width: 0;
     padding: 25px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
 }
 
 .question-card:focus-within {
@@ -889,7 +894,7 @@ textarea {
 
 .question-card legend {
     width: 100%;
-    padding: 0 0 16px;
+    padding-bottom: 16px;
     font-size: 1.02rem;
     font-weight: 800;
     line-height: 1.5;
@@ -908,35 +913,38 @@ textarea {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 13px 15px;
-    margin-top: 9px;
-    color: var(--muted);
+    width: 100%;
+    min-height: 52px;
+    padding: 13px 16px;
+    margin-top: 12px;
+    color: var(--foreground);
     background: #fff;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
+    font-weight: 500;
     cursor: pointer;
-    transition: 0.18s ease;
+    transition: 0.2s ease;
 }
 
 .question-card label:hover {
-    background: var(--primary-soft);
+    background: #faf9ff;
     border-color: var(--primary-glow);
-    color: var(--foreground);
+}
+
+.question-card label:has(input:checked) {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 700;
 }
 
 .question-card input[type="radio"] {
     width: 17px;
     height: 17px;
     flex: 0 0 17px;
+    margin: 0;
     accent-color: var(--primary);
     cursor: pointer;
-}
-
-.question-card label:has(input:checked) {
-    background: var(--primary-soft);
-    border-color: var(--primary);
-    color: var(--foreground);
-    font-weight: 600;
 }
 
 .quiz-actions {
