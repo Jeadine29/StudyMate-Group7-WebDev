@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>StudyMate - Home</title>
-    <meta name="description" content="StudyMate helps students create summaries, flashcards, quizzes, and study schedules.">
+    <meta name="description" content="StudyMate helps students organize learning materials, create reviewers, practice flashcards and quizzes, and manage study schedules.">
 
     <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,7 +21,7 @@
 
 <body>
 
-    <!-- Header - Jeadine -->
+    <!-- Header -->
     <header class="site-header">
         <div class="container header-inner">
 
@@ -39,13 +39,19 @@
                 </span>
             </a>
 
-            <!-- Navigation - Jeadine -->
             <nav class="site-nav" aria-label="Main navigation">
 
                 <a href="index.html" class="nav-link active">Home</a>
-                <a href="pages/login.html" class="nav-link">Login</a>
-                <a href="pages/register.html" class="nav-link">Register</a>
-                <a href="pages/login.html" class="btn btn-primary btn-sm">
+
+                <a href="pages/login.html" class="nav-link" id="loginNav">
+                    Login
+                </a>
+
+                <a href="pages/register.html" class="nav-link" id="registerNav">
+                    Register
+                </a>
+
+                <a href="pages/login.html" class="btn btn-primary btn-sm" id="getStartedNav">
                     Get Started
                 </a>
 
@@ -55,15 +61,14 @@
 
     <main>
 
-        <!-- Hero Section - Jeadine -->
+        <!-- Hero Section -->
         <section class="hero">
             <div class="container hero-inner">
 
-                <!-- Hero Text - Jeadine -->
                 <div class="hero-copy">
 
                     <span class="eyebrow">
-                        AI-powered study assistant
+                        A study assistant
                     </span>
 
                     <h1>Welcome to StudyMate!</h1>
@@ -79,7 +84,7 @@
                     </p>
 
                     <div class="hero-actions">
-                        <a href="pages/login.html" class="btn btn-primary">
+                        <a href="pages/login.html" class="btn btn-primary" id="heroGetStarted">
                             Get Started
                         </a>
 
@@ -90,11 +95,10 @@
 
                 </div>
 
-                <!-- Hero Image - Jeadine -->
                 <div class="hero-image">
                     <img
                         src="assets/images/studymate-hero.png"
-                        alt="Student studying using StudyMate AI learning tools"
+                        alt="Student studying using StudyMate learning tools"
                         class="hero-image-img"
                     >
                 </div>
@@ -102,12 +106,13 @@
             </div>
         </section>
 
-        <!-- How It Works - Jeadine -->
+        <!-- How It Works -->
         <section id="how-it-works" class="section">
             <div class="container">
 
                 <div class="section-head">
                     <h2 class="section-title">How It Works</h2>
+
                     <p class="section-sub">
                         From upload to mastery in four simple steps.
                     </p>
@@ -124,7 +129,7 @@
                     <li class="step">
                         <span class="step-num">2</span>
                         <h3>Analyze</h3>
-                        <p>StudyMate analyzes your learning material.</p>
+                        <p>Organize and process your learning material.</p>
                     </li>
 
                     <li class="step">
@@ -143,12 +148,13 @@
             </div>
         </section>
 
-        <!-- Features Section - Jeadine -->
+        <!-- Features Section -->
         <section class="section section-muted">
             <div class="container">
 
                 <div class="section-head">
                     <h2 class="section-title">StudyMate Features</h2>
+
                     <p class="section-sub">
                         Your tools for smarter studying.
                     </p>
@@ -156,56 +162,48 @@
 
                 <div class="feature-grid">
 
-                    <!-- Dashboard - Jhunric -->
                     <a href="pages/dashboard.html" class="feature-card">
                         <span class="feature-icon">📊</span>
                         <h3>Student Dashboard</h3>
                         <p>View your study overview and materials.</p>
                     </a>
 
-                    <!-- Subjects - Arnan -->
                     <a href="pages/subjects.html" class="feature-card">
                         <span class="feature-icon">🗂️</span>
                         <h3>My Subjects</h3>
                         <p>Organize your subjects and resources.</p>
                     </a>
 
-                    <!-- Schedule - Brett -->
                     <a href="pages/schedule.html" class="feature-card">
                         <span class="feature-icon">📅</span>
                         <h3>Study Schedule</h3>
                         <p>Plan your weekly study activities.</p>
                     </a>
 
-                    <!-- Upload - Jhunric -->
                     <a href="pages/upload.html" class="feature-card">
                         <span class="feature-icon">⬆️</span>
                         <h3>Upload Materials</h3>
                         <p>Access your uploaded lessons.</p>
                     </a>
 
-                    <!-- Reviewer - Arnan -->
                     <a href="pages/reviewer.html" class="feature-card">
                         <span class="feature-icon">📖</span>
                         <h3>Reviewer</h3>
                         <p>Review important concepts and summaries.</p>
                     </a>
 
-                    <!-- Flashcards - Brett -->
                     <a href="pages/flashcards.html" class="feature-card">
                         <span class="feature-icon">🧠</span>
                         <h3>Flashcards</h3>
                         <p>Practice with questions and answers.</p>
                     </a>
 
-                    <!-- Quiz - Sammy -->
                     <a href="pages/quiz.html" class="feature-card">
                         <span class="feature-icon">📝</span>
                         <h3>Quiz</h3>
                         <p>Test your knowledge.</p>
                     </a>
 
-                    <!-- Results - Sammy -->
                     <a href="pages/results.html" class="feature-card">
                         <span class="feature-icon">🎉</span>
                         <h3>Results</h3>
@@ -216,14 +214,15 @@
             </div>
         </section>
 
-        <!-- Call to Action - Jeadine -->
+        <!-- Call to Action -->
         <section class="cta-band">
             <div class="container cta-inner">
 
                 <h2>Ready to Study Smarter?</h2>
+
                 <p>Start reviewing your lessons with StudyMate.</p>
 
-                <a href="pages/register.html" class="btn btn-light">
+                <a href="pages/register.html" class="btn btn-light" id="createAccountBtn">
                     Create an Account
                 </a>
 
@@ -232,7 +231,7 @@
 
     </main>
 
-    <!-- Footer - Jeadine -->
+    <!-- Footer -->
     <footer class="site-footer">
         <div class="container footer-inner">
 
@@ -242,6 +241,47 @@
 
         </div>
     </footer>
+
+    <!-- Home Page Navigation -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const currentUser = JSON.parse(
+                localStorage.getItem("studyMateCurrentUser") || "null"
+            );
+
+            if (!currentUser) return;
+
+            const loginNav = document.getElementById("loginNav");
+            const registerNav = document.getElementById("registerNav");
+            const getStartedNav = document.getElementById("getStartedNav");
+            const heroGetStarted = document.getElementById("heroGetStarted");
+            const createAccountBtn = document.getElementById("createAccountBtn");
+
+            const destination = currentUser.role === "admin"
+                ? "pages/admin.html"
+                : "pages/dashboard.html";
+
+            if (loginNav) loginNav.style.display = "none";
+            if (registerNav) registerNav.style.display = "none";
+
+            if (getStartedNav) {
+                getStartedNav.href = destination;
+                getStartedNav.textContent = "Go to Dashboard";
+            }
+
+            if (heroGetStarted) {
+                heroGetStarted.href = destination;
+                heroGetStarted.textContent = "Go to Dashboard";
+            }
+
+            if (createAccountBtn) {
+                createAccountBtn.href = destination;
+                createAccountBtn.textContent = "Continue to StudyMate";
+            }
+
+        });
+    </script>
 
 </body>
 </html>
