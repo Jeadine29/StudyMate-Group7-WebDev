@@ -2685,3 +2685,76 @@ textarea {
         text-align: center;
     }
 }
+
+.quiz-result-header {
+    text-align: center;
+    padding: 28px 20px;
+    margin-bottom: 25px;
+    background: #f0eeff;
+    border-radius: 16px;
+}
+
+.quiz-result-title {
+    color: #6c5ce7;
+    margin-bottom: 12px;
+}
+
+.quiz-result-score {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 15px 0 5px;
+}
+
+.quiz-result-percentage {
+    font-size: 48px;
+    color: #6c5ce7;
+    margin: 8px 0;
+}
+
+.quiz-result-card {
+    padding: 20px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.quiz-result-card h4 {
+    margin-bottom: 12px;
+}
+
+.quiz-result-explanation {
+    margin-top: 10px;
+    color: var(--muted);
+}
+
+.quiz-correct-answer {
+    color: #16834a;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.quiz-wrong-answer {
+    color: #d94848;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.quiz-action-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 25px;
+}
+
+@media (max-width: 600px) {
+    .quiz-action-buttons {
+        flex-direction: column;
+    }
+
+    .quiz-action-buttons button,
+    .quiz-action-buttons a {
+        width: 100%;
+        text-align: center;
+    }
+}
