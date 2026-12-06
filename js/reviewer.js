@@ -79,6 +79,151 @@ document.addEventListener("DOMContentLoaded", function () {
             console.error("Unable to save reviewer:", error);
             throw new Error("Reviewer could not be saved in browser storage.");
         }
+
+        return reviewerToSave;
+    }
+
+    function renderSavedReviewers() {
+        const oldLibrary = document.querySelector("#savedReviewersLibrary");
+
+        if (oldLibrary) {
+            oldLibrary.remove();
+        }
+
+        const savedReviewers = getSavedReviewers();
+
+        const library = document.createElement("section");
+        library.id = "savedReviewersLibrary";
+        library.className = "saved-reviewers-library";
+
+        addTextElement(library, "h2", "My Saved Reviewers");
+        addTextElement(
+            library,
+            "p",
+            "Your generated reviewers are saved here. You can open them anytime or delete the ones you no longer need.",
+            "saved-reviewers-description"
+        );
+
+        if (!savedReviewers.length) {
+            const emptyMessage = document.createElement("div");
+            emptyMessage.className = "content-card empty-state";
+
+            addTextElement(emptyMessage, "h3", "No saved reviewers yet.");
+            addTextElement(
+                emptyMessage,
+                "p",
+                "Generate a reviewer from your uploaded learning materials to get started."
+            );
+
+            library.appendChild(emptyMessage);
+        } else {
+            const list = document.createElement("div");
+            list.className = "saved-reviewers-list";
+
+            savedReviewers.slice().reverse().forEach(function (reviewer) {
+                const card = document.createElement("div");
+                card.className = "content-card saved-reviewer-card";
+
+                const details = document.createElement("div");
+                details.className = "saved-reviewer-details";
+
+                addTextElement(
+                    details,
+                    "h3",
+                    reviewer.title || "Untitled Reviewer"
+                );
+
+                addTextElement(
+                    details,
+                    "p",
+                    "Subject: " + (reviewer.subject || "Uncategorized")
+                );
+
+                addTextElement(
+                    details,
+                    "small",
+                    "Source: " + (reviewer.fileName || "Unknown file")
+                );
+
+                const date = reviewer.generatedAt
+                    ? new Date(reviewer.generatedAt).toLocaleString()
+                    : "Previously saved";
+
+                addTextElement(
+                    details,
+                    "small",
+                    "Saved: " + date,
+                    "saved-reviewer-date"
+                );
+
+                const actions = document.createElement("div");
+                actions.className = "saved-reviewer-actions";
+
+                const viewButton = document.createElement("button");
+                viewButton.type = "button";
+                viewButton.className = "btn btn-primary";
+                viewButton.textContent = "View Reviewer";
+
+                viewButton.addEventListener("click", function () {
+                    displayReviewer(reviewer);
+
+                    reviewerResult.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                });
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "btn btn-outline";
+                deleteButton.textContent = "Delete";
+
+                deleteButton.addEventListener("click", function () {
+                    const confirmed = confirm(
+                        "Are you sure you want to delete this saved reviewer? This action cannot be undone."
+                    );
+
+                    if (!confirmed) {
+                        return;
+                    }
+
+                    const updatedReviewers = getSavedReviewers().filter(
+                        function (item) {
+                            return !(
+                                item.fileId === reviewer.fileId &&
+                                item.generatedAt === reviewer.generatedAt
+                            );
+                        }
+                    );
+
+                    try {
+                        localStorage.setItem(
+                            reviewerStorageKey,
+                            JSON.stringify(updatedReviewers)
+                        );
+
+                        renderSavedReviewers();
+
+                        alert("Reviewer deleted successfully.");
+                    } catch (error) {
+                        console.error("Unable to delete reviewer:", error);
+                        alert("Unable to delete this reviewer.");
+                    }
+                });
+
+                actions.appendChild(viewButton);
+                actions.appendChild(deleteButton);
+
+                card.appendChild(details);
+                card.appendChild(actions);
+
+                list.appendChild(card);
+            });
+
+            library.appendChild(list);
+        }
+
+        reviewerResult.appendChild(library);
     }
 
     function getSubjects() {
@@ -625,7 +770,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         addTextElement(header, "p", "STUDYMATE • STUDY GUIDE", "reviewer-eyebrow");
         addTextElement(header, "h2", reviewer.title, "reviewer-title");
-        addTextElement(header, "p", reviewer.subject, "reviewer-subject");
+        addTextElement(header, "p", reviewer.subject || "Uncategorized", "reviewer-subject");
         addTextElement(header, "p", "Based on: " + reviewer.fileName, "reviewer-source");
 
         card.appendChild(header);
@@ -638,7 +783,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         card.appendChild(overview);
 
-        const topicSections = getTopicSections(reviewer.sections);
+        const topicSections = getTopicSections(reviewer.sections || []);
 
         if (topicSections.length) {
             const topicsContainer = document.createElement("section");
@@ -659,7 +804,7 @@ document.addEventListener("DOMContentLoaded", function () {
             card.appendChild(topicsContainer);
         }
 
-        const mistakesSection = reviewer.sections.find(function (section) {
+        const mistakesSection = (reviewer.sections || []).find(function (section) {
             return /common mistakes/i.test(section.heading);
         });
 
@@ -673,7 +818,7 @@ document.addEventListener("DOMContentLoaded", function () {
             card.appendChild(mistakes);
         }
 
-        const practiceSection = reviewer.sections.find(function (section) {
+        const practiceSection = (reviewer.sections || []).find(function (section) {
             return /practice questions/i.test(section.heading);
         });
 
@@ -687,7 +832,7 @@ document.addEventListener("DOMContentLoaded", function () {
             card.appendChild(practice);
         }
 
-        const answerSection = reviewer.sections.find(function (section) {
+        const answerSection = (reviewer.sections || []).find(function (section) {
             return /answer key/i.test(section.heading);
         });
 
@@ -712,6 +857,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         card.appendChild(downloadButton);
         reviewerResult.appendChild(card);
+
+        renderSavedReviewers();
     }
 
     function downloadReviewer(reviewer) {
@@ -790,9 +937,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         addHeading("MAIN TOPICS", 14);
 
-        getTopicSections(reviewer.sections).forEach(addSection);
+        getTopicSections(reviewer.sections || []).forEach(addSection);
 
-        const mistakes = reviewer.sections.find(function (section) {
+        const mistakes = (reviewer.sections || []).find(function (section) {
             return /common mistakes/i.test(section.heading);
         });
 
@@ -800,7 +947,7 @@ document.addEventListener("DOMContentLoaded", function () {
             addSection(mistakes);
         }
 
-        const practice = reviewer.sections.find(function (section) {
+        const practice = (reviewer.sections || []).find(function (section) {
             return /practice questions/i.test(section.heading);
         });
 
@@ -808,7 +955,7 @@ document.addEventListener("DOMContentLoaded", function () {
             addSection(practice);
         }
 
-        const answers = reviewer.sections.find(function (section) {
+        const answers = (reviewer.sections || []).find(function (section) {
             return /answer key/i.test(section.heading);
         });
 
@@ -837,7 +984,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     subjectSelect.addEventListener("change", function () {
-        reviewerResult.innerHTML = "";
         generatedReviewer = null;
 
         if (!subjectSelect.value) {
@@ -854,7 +1000,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     materialSelect.addEventListener("change", function () {
         generateButton.disabled = !materialSelect.value;
-        reviewerResult.innerHTML = "";
         generatedReviewer = null;
     });
 
@@ -869,7 +1014,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         generateButton.disabled = true;
         generateButton.textContent = "Generating...";
-        reviewerResult.innerHTML = "";
 
         try {
             const actualFile = await getActualFile(selectedFile.id);
@@ -893,8 +1037,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 subjectSelect.value
             );
 
-            saveReviewer(generatedReviewer, selectedFile.id);
-            displayReviewer(generatedReviewer);
+            const savedReviewer = saveReviewer(
+                generatedReviewer,
+                selectedFile.id
+            );
+
+            displayReviewer(savedReviewer);
 
         } catch (error) {
             console.error("Reviewer generation error:", error);
@@ -905,7 +1053,7 @@ document.addEventListener("DOMContentLoaded", function () {
             addTextElement(errorCard, "h3", "Unable to Generate Reviewer");
             addTextElement(errorCard, "p", error.message);
 
-            reviewerResult.appendChild(errorCard);
+            reviewerResult.prepend(errorCard);
 
         } finally {
             generateButton.disabled = !materialSelect.value;
@@ -914,4 +1062,5 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     renderSubjects();
+    renderSavedReviewers();
 });
