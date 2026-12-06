@@ -101,7 +101,6 @@ document.addEventListener("DOMContentLoaded", function () {
         answer = normalizeText(answer);
 
         if (!question || !answer) return;
-
         if (question.length > 180 || answer.length > 500) return;
         if (question.length < 8 || answer.length < 5) return;
 
@@ -194,7 +193,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const heading = normalizeText(section.heading);
 
-            // Do not create cards from reviewer instructions.
             if (isExcludedHeading(heading)) return;
 
             section.content.forEach(function (line) {
@@ -202,7 +200,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (!isUsefulStatement(text)) return;
 
-                // Skip term-and-meaning lines already handled by definitions.
                 if (/^.{2,65}:\s+\S/.test(text)) return;
 
                 const sentences = text
@@ -221,10 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function createCards(reviewer) {
         cards = [];
 
-        // Definitions are the most reliable source of flashcards.
         createDefinitionCards(reviewer);
-
-        // Only create additional cards from clear concept statements.
         createSectionCards(reviewer);
 
         return cards.slice(0, 20);
@@ -275,7 +269,6 @@ document.addEventListener("DOMContentLoaded", function () {
         flashcardContent.innerHTML = "";
 
         const wrapper = createElement("div", "flashcard-study");
-
         const info = createElement("div", "flashcard-info");
 
         const subject = createElement(
@@ -421,9 +414,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
         updateStatus();
 
+        // All three action buttons share one container.
         const statusControls = createElement(
             "div",
-            "flashcard-controls"
+            "flashcard-action-buttons"
         );
 
         const knownButton = createElement(
@@ -470,9 +464,6 @@ document.addEventListener("DOMContentLoaded", function () {
             updateStatus();
         });
 
-        statusControls.appendChild(knownButton);
-        statusControls.appendChild(learningButton);
-
         const shuffleButton = createElement(
             "button",
             "btn btn-outline",
@@ -492,6 +483,10 @@ document.addEventListener("DOMContentLoaded", function () {
             renderFlashcards();
         });
 
+        statusControls.appendChild(knownButton);
+        statusControls.appendChild(learningButton);
+        statusControls.appendChild(shuffleButton);
+
         const source = createElement(
             "p",
             "flashcard-status",
@@ -504,7 +499,6 @@ document.addEventListener("DOMContentLoaded", function () {
         wrapper.appendChild(controls);
         wrapper.appendChild(status);
         wrapper.appendChild(statusControls);
-        wrapper.appendChild(shuffleButton);
         wrapper.appendChild(source);
 
         flashcardContent.appendChild(wrapper);
