@@ -6,32 +6,24 @@
 
     <title>Upload Materials | StudyMate</title>
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- CSS -->
     <link rel="stylesheet" href="../css/main.css">
 
-    <!-- StudyMate JavaScript -->
     <script src="../js/studymate.js" defer></script>
+    <script src="https://unpkg.com/mammoth/mammoth.browser.min.js"></script>
+    <script src="../js/upload.js" defer></script>
 </head>
 
 <body>
 
-    <!-- Header -->
     <header class="app-header">
         <div class="container app-header-inner">
 
             <a class="app-brand" href="../index.html">
-                <img
-                    src="../assets/icons/studymate-logo.svg"
-                    width="38"
-                    height="38"
-                    alt="StudyMate Logo"
-                >
-
+                <img src="../assets/icons/studymate-logo.svg" width="38" height="38" alt="StudyMate Logo">
                 <span>
                     StudyMate
                     <small>STUDY • FOCUS • LEARN</small>
@@ -44,11 +36,7 @@
                 <a href="schedule.html">Schedule</a>
                 <a href="upload.html">Upload</a>
 
-                <button
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    data-logout
-                >
+                <button type="button" class="btn btn-outline btn-sm" data-logout>
                     Log Out
                 </button>
             </nav>
@@ -56,84 +44,66 @@
         </div>
     </header>
 
-    <!-- Main Content -->
     <main class="container page-shell">
 
-        <!-- Page Heading -->
         <section class="page-heading">
-
             <p class="eyebrow">YOUR PERSONAL STUDY SPACE</p>
-
             <h1>Upload Materials</h1>
-
-            <p>
-                Upload your lesson materials and organize your
-                study resources in one place.
-            </p>
-
+            <p>Upload your lesson materials and organize your study resources by subject.</p>
         </section>
 
-        <!-- Upload Section -->
         <section class="content-card">
 
             <h2>Upload Your Lessons</h2>
 
             <p class="helper-text">
-                Select the lesson files you want to add to your
-                StudyMate account.
+                Choose the subject where you want to save your lesson files.
             </p>
 
             <form id="uploadForm" class="form-stack">
 
-                <label for="material">
-                    Choose Lesson Files
+                <label for="subjectSelect">Choose Subject</label>
 
+                <select id="subjectSelect" required>
+                    <option value="">Select a subject</option>
+                    <option value="__add_new__">+ Add New Subject</option>
+                </select>
+
+                <div id="newSubjectContainer" hidden>
+                    <label for="newSubject">New Subject Name</label>
                     <input
-                        type="file"
-                        id="material"
-                        name="material"
-                        accept="
-                            .txt,
-                            .md,
-                            .pdf,
-                            .doc,
-                            .docx,
-                            .rtf,
-                            .ppt,
-                            .pptx,
-                            .xls,
-                            .xlsx,
-                            .csv,
-                            .jpg,
-                            .jpeg,
-                            .png,
-                            .webp,
-                            .mp4,
-                            .mov,
-                            .webm
-                        "
-                        multiple
-                        required
+                        type="text"
+                        id="newSubject"
+                        placeholder="Example: Web Design"
+                        maxlength="60"
                     >
-                </label>
+                </div>
 
-                
+                <label for="material">Choose Lesson Files</label>
+
+                <input
+                    type="file"
+                    id="material"
+                    name="material"
+                    accept=".txt,.md,.pdf,.doc,.docx,.rtf,.ppt,.pptx,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm"
+                    multiple
+                    required
+                >
+
                 <p class="helper-text">
-                    You can select multiple files at once.
+                    You can select multiple files at once. Maximum file size is 5MB per file.
                 </p>
 
-                <button
-                    type="submit"
-                    class="btn btn-primary"
-            >
+                <button type="submit" class="btn btn-primary">
                     Add to My Materials
                 </button>
+
+                <p id="uploadStatus" class="helper-text" role="status"></p>
 
             </form>
 
         </section>
 
-        <!-- Uploaded Materials -->
         <section class="content-card">
 
             <h2>My Uploaded Materials</h2>
@@ -143,50 +113,35 @@
             </p>
 
             <ul id="uploadedFiles" class="file-list">
-
-                <li class="empty-state">
-                    No materials uploaded yet.
-                </li>
-
+                <li class="empty-state">No materials uploaded yet.</li>
             </ul>
 
         </section>
 
-        <!-- Information -->
         <p class="demo-note">
             StudyMate supports different types of learning materials.
-            File content extraction and AI analysis depend on the
-            supported processing features of each file type.
+            File preview and content extraction depend on the supported
+            processing features of each file type.
         </p>
 
-        <!-- Page Navigation -->
         <div class="page-actions">
 
-            <a
-                href="dashboard.html"
-                class="btn btn-outline"
-            >
+            <a href="dashboard.html" class="btn btn-outline">
                 Back to Dashboard
             </a>
 
-            <a
-                href="reviewer.html"
-                class="btn btn-primary"
-            >
-                Open Reviewer
+            <a href="subjects.html" class="btn btn-primary">
+                View My Subjects
             </a>
 
         </div>
 
     </main>
 
-    <!-- Footer -->
     <footer class="app-footer">
-
         <div class="container">
             © 2026 StudyMate | STUDY • FOCUS • LEARN
         </div>
-
     </footer>
 
 </body>
