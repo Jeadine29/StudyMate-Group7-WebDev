@@ -3,17 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>My Subjects | StudyMate</title>
 
-    <link rel="stylesheet" href="../css/main.css">
-    <script src="../js/studymate.js" defer></script>
-</head>
-<body>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- StudyMate Project | Subjects Page -->
+    <link rel="stylesheet" href="../css/main.css">
+
+    <script src="../js/studymate.js" defer></script>
+    <script src="../js/subjects.js" defer></script>
+</head>
+
+<body>
 
     <header class="app-header">
         <div class="container app-header-inner">
+
             <a class="app-brand" href="../index.html">
                 <img src="../assets/icons/studymate-logo.svg" width="38" height="38" alt="StudyMate Logo">
 
@@ -28,130 +35,92 @@
                 <a href="subjects.html">Subjects</a>
                 <a href="schedule.html">Schedule</a>
                 <a href="upload.html">Upload</a>
+
+                <button type="button" class="btn btn-outline btn-sm" data-logout>
+                    Log Out
+                </button>
             </nav>
+
         </div>
     </header>
 
-    <main class="container page-shell">
+    <main class="page-container">
 
-        <div class="page-heading">
+        <section class="page-heading">
+            <p class="eyebrow">ORGANIZE YOUR LEARNING</p>
             <h1>My Subjects</h1>
-            <p>View and organize your uploaded study materials.</p>
-        </div>
+            <p>Organize and access your study materials by subject.</p>
+        </section>
 
-        <!-- Login Required -->
         <section id="subjectsLogin" class="empty-state" hidden>
-            <h2>Please Log In First</h2>
-            <p>You need to log in to view your subjects.</p>
-            <a href="login.html" class="btn btn-primary">Log In</a>
+            <h2>Login Required</h2>
+            <p>Please log in to view your subjects.</p>
+            <a href="login.html" class="button">Log In</a>
         </section>
 
-        <!-- No Subjects -->
         <section id="subjectsEmpty" class="empty-state" hidden>
+            <div class="empty-icon">📚</div>
             <h2>No Subjects Yet</h2>
-            <p>
-                You haven't uploaded any study materials.
-                Upload your first lesson to start organizing your subjects.
-            </p>
-            <a href="upload.html" class="btn btn-primary">
-                Upload Materials
-            </a>
+            <p>Add a subject when uploading your study materials.</p>
+            <a href="upload.html" class="button">Upload Materials</a>
         </section>
 
-        <!-- Uploaded Subjects -->
         <section id="subjectsContent" hidden>
-            <div id="subjectGrid" class="subject-grid"></div>
 
-            <div class="page-actions">
-                <a href="upload.html" class="btn btn-primary">
-                    Upload More Materials
-                </a>
+            <div id="subjectListSection">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Your Subjects</h2>
+                        <p>Select a subject to view its materials.</p>
+                    </div>
+
+                    <a href="upload.html" class="button">
+                        + Add Materials
+                    </a>
+                </div>
+
+                <div id="subjectGrid" class="subjects-grid"></div>
+
             </div>
-        </section>
 
-        <div class="page-actions">
-            <a class="btn btn-outline" href="../index.html">Home</a>
-            <a class="btn btn-outline" href="dashboard.html">Dashboard</a>
-        </div>
+            <section id="subjectDetails" class="content-card" hidden>
+
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">SUBJECT MATERIALS</p>
+                        <h2 id="selectedSubjectName">Subject Name</h2>
+                        <p id="selectedSubjectCount">0 materials</p>
+                    </div>
+
+                    <button type="button" id="backToSubjects" class="btn btn-outline">
+                        Back to Subjects
+                    </button>
+                </div>
+
+                <ul id="subjectFiles" class="file-list"></ul>
+
+                <div class="page-actions">
+                    <a id="subjectReviewerLink" href="reviewer.html" class="btn btn-primary">
+                        Open Reviewer
+                    </a>
+
+                    <a href="upload.html" class="btn btn-outline">
+                        Upload More Materials
+                    </a>
+                </div>
+
+            </section>
+
+        </section>
 
     </main>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const loginSection = document.getElementById("subjectsLogin");
-            const emptySection = document.getElementById("subjectsEmpty");
-            const contentSection = document.getElementById("subjectsContent");
-            const subjectGrid = document.getElementById("subjectGrid");
-
-            // Get the current logged-in user
-            let currentUser = null;
-
-            try {
-                currentUser = JSON.parse(
-                    localStorage.getItem("studyMateCurrentUser")
-                );
-            } catch (error) {
-                currentUser = null;
-            }
-
-            // Check if the user is logged in
-            if (!currentUser || !currentUser.email) {
-                loginSection.hidden = false;
-                return;
-            }
-
-            // Get materials belonging to this account
-            const userKey = encodeURIComponent(currentUser.email);
-            const storageKey = "studyMateFiles_" + userKey;
-
-            let materials = [];
-
-            try {
-                materials = JSON.parse(
-                    localStorage.getItem(storageKey)
-                ) || [];
-            } catch (error) {
-                materials = [];
-            }
-
-            // Show empty state if there are no uploaded materials
-            if (!Array.isArray(materials) || materials.length === 0) {
-                emptySection.hidden = false;
-                return;
-            }
-
-            // Display uploaded materials
-            contentSection.hidden = false;
-
-            materials.forEach(function (file) {
-
-                const card = document.createElement("article");
-                card.className = "subject-card";
-
-                const fileName = document.createElement("h2");
-                fileName.textContent = file.name || "Untitled Material";
-
-                const description = document.createElement("p");
-                description.textContent = "Uploaded study material";
-
-                const fileInfo = document.createElement("span");
-                fileInfo.textContent = "Your Material";
-
-                const link = document.createElement("a");
-                link.href = "reviewer.html";
-                link.textContent = "Open Reviewer →";
-
-                card.appendChild(fileInfo);
-                card.appendChild(fileName);
-                card.appendChild(description);
-                card.appendChild(link);
-
-                subjectGrid.appendChild(card);
-            });
-
-        });
-    </script>
+    <footer class="app-footer">
+        <div class="container">
+            © 2026 StudyMate | STUDY • FOCUS • LEARN
+        </div>
+    </footer>
 
 </body>
 </html>
