@@ -6,222 +6,96 @@
 
     <title>Quiz | StudyMate</title>
 
-    <meta name="description" content="Test your knowledge using your uploaded study materials.">
+    <meta name="description" content="Practice and test your knowledge using your uploaded study materials.">
 
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Main CSS -->
     <link rel="stylesheet" href="../css/main.css">
 
-    <!-- Main JavaScript -->
     <script src="../js/studymate.js" defer></script>
+    <script src="../js/quiz.js" defer></script>
 </head>
 
 <body>
 
-    <!-- StudyMate Project | Quiz Page | Assigned to: Sammy -->
+    <header class="site-header">
+        <a href="dashboard.html" class="brand">
+            <img src="../assets/icons/studymate-logo.svg" alt="StudyMate Logo">
+            <span>StudyMate</span>
+        </a>
 
-    <!-- Header -->
-    <header class="app-header">
-        <div class="container app-header-inner">
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="subjects.html">Subjects</a>
+            <a href="schedule.html">Schedule</a>
+            <a href="upload.html">Upload</a>
+            <a href="reviewer.html">Reviewer</a>
+            <a href="flashcards.html">Flashcards</a>
+            <a href="quiz.html" class="active">Quiz</a>
+            <a href="results.html">Results</a>
+        </nav>
 
-          <a class="app-brand" href="../index.html">
-                <img
-                    src="../assets/icons/studymate-logo.svg"
-                    width="38"
-                    height="38"
-                    alt="StudyMate Logo"
-                >
-
-                <span>
-                    StudyMate
-                    <small>STUDY • FOCUS • LEARN</small>
-                </span>
-            </a>
-
-            <nav class="app-nav">
-                <a href="dashboard.html">Dashboard</a>
-                <a href="subjects.html">Subjects</a>
-                <a href="schedule.html">Schedule</a>
-                <a href="upload.html">Upload</a>
-
-                <button type="button" class="btn btn-outline btn-sm" data-logout>
-                    Log Out
-                </button>
-            </nav>
-
-        </div>
+        <button type="button" data-logout class="logout-button">
+            Log Out
+        </button>
     </header>
 
-    <!-- Main Content -->
-    <main class="container page-shell">
+    <main class="page-container">
 
-        <!-- Page Heading -->
         <section class="page-heading">
             <p class="eyebrow">TEST YOUR KNOWLEDGE</p>
-
-            <h1>My Quiz</h1>
-
+            <h1>Practice Quiz</h1>
             <p>
-                Practice and test your understanding using your uploaded
-                lesson materials.
+                Choose one of your uploaded study materials to prepare for a quiz.
             </p>
         </section>
 
-        <!-- No Uploaded Materials -->
-        <section id="quizEmpty" class="content-card empty-state" hidden>
-
-            <div class="quiz-empty-icon">📝</div>
-
-            <h2>No Quiz Available Yet</h2>
-
+        <section id="quizEmpty" class="empty-state" hidden>
+            <div class="empty-icon">📝</div>
+            <h2>No study materials yet</h2>
             <p>
-                You haven't uploaded any lesson materials.
-                Upload your lessons first to start your study activities.
+                Upload your lessons first before preparing for a quiz.
             </p>
-
-            <a href="upload.html" class="btn btn-primary">
-                Upload Materials
+            <a href="upload.html" class="button">
+                Upload Study Materials
             </a>
-
         </section>
 
-        <!-- Uploaded Materials Available -->
         <section id="quizAvailable" hidden>
 
-            <div class="content-card">
-
-                <div class="quiz-empty-icon">📚</div>
-
-                <h2>Your Study Materials Are Ready</h2>
-
-                <p>
-                    You have uploaded lesson materials. Choose a lesson
-                    to prepare your quiz.
-                </p>
-
-                <div id="quizMaterials" class="quiz-material-list">
-                    <!-- Uploaded materials will appear here -->
+            <div class="section-heading">
+                <div>
+                    <h2>Your Study Materials</h2>
+                    <p>Select a material to review its extracted content.</p>
                 </div>
-
             </div>
 
-        </section>
-
-        <!-- Quiz Instructions -->
-        <section class="content-card">
-
-            <h2>How to Take a Quiz</h2>
-
-            <ul class="reminder-list">
-                <li>Upload your lesson materials first.</li>
-                <li>Choose the lesson you want to study.</li>
-                <li>Review your lesson before taking a quiz.</li>
-                <li>Submit your answers to calculate your score.</li>
-                <li>Check your performance on the Results page.</li>
-            </ul>
+            <div id="quizMaterials" class="materials-grid"></div>
 
         </section>
 
-        <!-- Page Actions -->
-        <div class="page-actions">
+        <section id="quizPreview" class="quiz-preview" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2 id="selectedMaterialName">Selected Material</h2>
+                    <p id="selectedMaterialStatus"></p>
+                </div>
+            </div>
 
-            <a href="dashboard.html" class="btn btn-outline">
-                Back to Dashboard
-            </a>
+            <div id="quizPreviewContent" class="content-card"></div>
 
-            <a href="upload.html" class="btn btn-primary">
-                Upload Materials
-            </a>
-
-        </div>
+            <button type="button" id="closeQuizPreview" class="button button-outline">
+                Back to Materials
+            </button>
+        </section>
 
     </main>
 
-    <!-- Footer -->
-    <footer class="app-footer">
-        <div class="container">
-            © 2026 StudyMate | STUDY • FOCUS • LEARN
-        </div>
+    <footer class="site-footer">
+        <p>StudyMate · STUDY • FOCUS • LEARN</p>
     </footer>
-
-    <!-- Quiz Page Script -->
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            const currentUser = JSON.parse(
-                localStorage.getItem("studyMateCurrentUser") || "null"
-            );
-
-            const quizEmpty = document.getElementById("quizEmpty");
-            const quizAvailable = document.getElementById("quizAvailable");
-            const quizMaterials = document.getElementById("quizMaterials");
-
-            // Check if the student is logged in
-            if (!currentUser || !currentUser.email) {
-                quizEmpty.hidden = false;
-                quizAvailable.hidden = true;
-
-                quizEmpty.querySelector("h2").textContent = "Please Log In First";
-
-                quizEmpty.querySelector("p").textContent =
-                    "Log in to your StudyMate account to access your study materials.";
-
-                quizEmpty.querySelector("a").textContent = "Go to Login";
-                quizEmpty.querySelector("a").href = "login.html";
-
-                return;
-            }
-
-            // Get the logged-in student's uploaded materials
-            const emailKey = encodeURIComponent(currentUser.email);
-
-            const uploadedFiles = JSON.parse(
-                localStorage.getItem("studyMateFiles_" + emailKey) || "[]"
-            );
-
-            // Show empty state if there are no materials
-            if (!uploadedFiles.length) {
-                quizEmpty.hidden = false;
-                quizAvailable.hidden = true;
-                return;
-            }
-
-            // Show available uploaded materials
-            quizEmpty.hidden = true;
-            quizAvailable.hidden = false;
-
-            quizMaterials.innerHTML = "";
-
-            uploadedFiles.forEach(function (file) {
-
-                const materialCard = document.createElement("div");
-                materialCard.className = "quiz-material-card";
-
-                const materialName = document.createElement("h3");
-                materialName.textContent = file.name || "Untitled Lesson";
-
-                const materialDescription = document.createElement("p");
-                materialDescription.textContent =
-                    "Uploaded lesson material";
-
-                const materialStatus = document.createElement("span");
-                materialStatus.className = "quiz-status";
-                materialStatus.textContent = "Ready for Review";
-
-                materialCard.appendChild(materialName);
-                materialCard.appendChild(materialDescription);
-                materialCard.appendChild(materialStatus);
-
-                quizMaterials.appendChild(materialCard);
-
-            });
-
-        });
-    </script>
 
 </body>
 </html>
