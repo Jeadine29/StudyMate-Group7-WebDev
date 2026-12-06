@@ -2476,13 +2476,15 @@ textarea {
     }
 }
 
-/* Flashcards Center Alignment */
 
-.flashcard-grid {
+/* Flashcards alignment */
+
+#flashcardContent {
     width: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
+    margin: 30px auto;
 }
 
 .flashcard-study {
@@ -2491,21 +2493,34 @@ textarea {
     margin: 0 auto;
 }
 
-.flashcard-info {
-    width: 100%;
-}
-
 .flashcard-card {
     width: 100%;
     margin: 0 auto;
 }
 
+.flashcard-front,
+.flashcard-back {
+    text-align: center;
+}
+
 .flashcard-controls {
+    display: flex;
     justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+
+.flashcard-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
     width: 100%;
 }
 
 .flashcard-status {
-    text-align: center;
     width: 100%;
+    text-align: center;
 }
