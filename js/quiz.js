@@ -10,14 +10,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const previewContent = document.querySelector("#quizPreviewContent");
     const closePreview = document.querySelector("#closeQuizPreview");
 
-    if (!STUDYMATE || !quizMaterials || !quizPreview || !previewContent) {
+    if (!STUDYMATE || !quizEmpty || !quizAvailable ||
+        !quizMaterials || !quizPreview || !previewContent) {
         console.error("Quiz page elements or StudyMate are missing.");
         return;
     }
 
     const currentUser = STUDYMATE.getCurrentUser();
 
-    if (!currentUser) {
+    if (!currentUser || !currentUser.email) {
         window.location.href = "../index.html";
         return;
     }
@@ -117,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!availableMaterials.length) {
             renderEmptyState(
                 "No generated reviewers yet",
-                "Generate a Reviewer first. Your Flashcards and Quiz will use the saved Reviewer content.",
+                "Generate and save a Reviewer first. Your Quiz will use the saved Reviewer content.",
                 false
             );
             return;
@@ -174,19 +175,40 @@ document.addEventListener("DOMContentLoaded", function () {
         return element;
     }
 
+    function addActionButtons(parent, buttons) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "quiz-action-buttons";
+
+        buttons.forEach(function (button) {
+            wrapper.appendChild(button);
+        });
+
+        parent.appendChild(wrapper);
+    }
+
+    function createBackButton() {
+        const button = document.createElement("a");
+        button.href = "reviewer.html";
+        button.className = "button button-outline";
+        button.textContent = "Back to Reviewer";
+        return button;
+    }
+
     function displayReviewerPreview(reviewer) {
         previewContent.innerHTML = "";
 
         addTextElement(
             previewContent,
             "h3",
-            "Lesson Overview"
+            "Lesson Overview",
+            "quiz-preview-heading"
         );
 
         addTextElement(
             previewContent,
             "p",
-            reviewer.summary || "No lesson overview available."
+            reviewer.summary || "No lesson overview available.",
+            "quiz-preview-summary"
         );
 
         const sections = Array.isArray(reviewer.sections)
@@ -203,15 +225,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 section.heading || "Lesson Topic"
             );
 
-            (section.content || []).forEach(function (line) {
+            const content = Array.isArray(section.content)
+                ? section.content
+                : [];
+
+            content.forEach(function (line) {
                 const cleaned = cleanText(line);
 
                 if (cleaned) {
-                    addTextElement(
-                        sectionCard,
-                        "p",
-                        cleaned
-                    );
+                    addTextElement(sectionCard, "p", cleaned);
                 }
             });
 
@@ -227,14 +249,10 @@ document.addEventListener("DOMContentLoaded", function () {
             startQuiz(reviewer);
         });
 
-        previewContent.appendChild(startButton);
-
-        const reviewerLink = document.createElement("a");
-        reviewerLink.href = "reviewer.html";
-        reviewerLink.className = "button button-outline";
-        reviewerLink.textContent = "Back to Reviewer";
-
-        previewContent.appendChild(reviewerLink);
+        addActionButtons(previewContent, [
+            startButton,
+            createBackButton()
+        ]);
     }
 
     function showMaterial(index) {
@@ -244,11 +262,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
         selectedReviewer = item.reviewer;
 
-        previewName.textContent =
-            item.reviewer.title || item.file.name || "Selected Material";
+        if (previewName) {
+            previewName.textContent =
+                item.reviewer.title || item.file.name || "Selected Material";
+        }
 
-        previewStatus.textContent =
-            "Subject: " + (item.reviewer.subject || item.file.subject || "Uncategorized");
+        if (previewStatus) {
+            previewStatus.textContent =
+                "Subject: " +
+                (item.reviewer.subject || item.file.subject || "Uncategorized");
+        }
 
         quizAvailable.hidden = true;
         quizPreview.hidden = false;
@@ -276,7 +299,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const duplicate = facts.some(function (fact) {
-            return fact.answer.toLowerCase() === answer.toLowerCase();
+            return (
+                fact.answer.toLowerCase() === answer.toLowerCase() ||
+                fact.question.toLowerCase() === question.toLowerCase()
+            );
         });
 
         if (duplicate) return;
@@ -291,7 +317,6 @@ document.addEventListener("DOMContentLoaded", function () {
     function extractFacts(reviewer) {
         const facts = [];
 
-        // Use saved definitions first.
         if (Array.isArray(reviewer.definitions)) {
             reviewer.definitions.forEach(function (definition) {
                 if (!definition.term || !definition.meaning) return;
@@ -323,12 +348,16 @@ document.addEventListener("DOMContentLoaded", function () {
             const heading = section.heading || "this topic";
 
             if (
-                excludedHeadings.includes(heading.toLowerCase())
+                excludedHeadings.includes(heading.toLowerCase().trim())
             ) {
                 return;
             }
 
-            (section.content || []).forEach(function (line) {
+            const content = Array.isArray(section.content)
+                ? section.content
+                : [];
+
+            content.forEach(function (line) {
                 const text = cleanText(line);
 
                 if (
@@ -341,7 +370,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // Identify clear definition statements.
                 const definitionMatch = text.match(
                     /^(.{2,65}?)\s+(is|are|means|refers to|refers)\s+(.{10,})[.!]?$/i
                 );
@@ -360,8 +388,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // Use meaningful bullet points as lesson-based questions.
-                if (/^[-•●▪◦*]\s+/.test(line.trim())) {
+                if (/^[-•●▪◦*]\s+/.test(String(line).trim())) {
                     addFact(
                         facts,
                         "Which statement is correct about " + heading + "?",
@@ -372,7 +399,6 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
 
-        // Use saved key points if more questions are needed.
         if (Array.isArray(reviewer.keyPoints)) {
             reviewer.keyPoints.forEach(function (point) {
                 const text = cleanText(point);
@@ -400,7 +426,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         for (let i = result.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-
             [result[i], result[j]] = [result[j], result[i]];
         }
 
@@ -443,24 +468,34 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function startQuiz(reviewer) {
+        selectedReviewer = reviewer;
         currentQuiz = createQuizQuestions(reviewer);
         userAnswers = {};
         currentQuestion = 0;
         quizSubmitted = false;
 
         if (!currentQuiz.length) {
-            previewContent.innerHTML = `
-                <div class="empty-state">
-                    <h3>Not enough quiz content yet</h3>
-                    <p>
-                        This Reviewer does not contain enough clear definitions
-                        or lesson facts to create reliable multiple-choice questions.
-                    </p>
-                    <a href="reviewer.html" class="button button-outline">
-                        Back to Reviewer
-                    </a>
-                </div>
-            `;
+            previewContent.innerHTML = "";
+
+            const message = document.createElement("div");
+            message.className = "empty-state";
+
+            addTextElement(
+                message,
+                "h3",
+                "Not enough quiz content yet"
+            );
+
+            addTextElement(
+                message,
+                "p",
+                "This Reviewer does not contain enough clear definitions or lesson facts to create reliable multiple-choice questions."
+            );
+
+            const backButton = createBackButton();
+
+            addActionButtons(message, [backButton]);
+            previewContent.appendChild(message);
             return;
         }
 
@@ -468,6 +503,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderQuestion() {
+        if (quizSubmitted) return;
+
         const question = currentQuiz[currentQuestion];
 
         if (!question) return;
@@ -514,9 +551,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (selectedAnswer === option) {
                 optionButton.classList.add("selected");
+                optionButton.setAttribute("aria-pressed", "true");
+            } else {
+                optionButton.setAttribute("aria-pressed", "false");
             }
 
             optionButton.addEventListener("click", function () {
+                if (quizSubmitted) return;
+
                 userAnswers[currentQuestion] = option;
                 renderQuestion();
             });
@@ -551,8 +593,10 @@ document.addEventListener("DOMContentLoaded", function () {
             nextButton.textContent = "Next";
 
             nextButton.addEventListener("click", function () {
-                currentQuestion++;
-                renderQuestion();
+                if (currentQuestion < currentQuiz.length - 1) {
+                    currentQuestion++;
+                    renderQuestion();
+                }
             });
 
             controls.appendChild(nextButton);
@@ -569,7 +613,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         previewContent.appendChild(controls);
 
-        const answeredCount = Object.keys(userAnswers).length;
+        const answeredCount = currentQuiz.filter(function (question, index) {
+            return Object.prototype.hasOwnProperty.call(userAnswers, index) &&
+                typeof userAnswers[index] === "string" &&
+                userAnswers[index].trim() !== "";
+        }).length;
 
         addTextElement(
             previewContent,
@@ -580,13 +628,20 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function submitQuiz() {
-        if (quizSubmitted) return;
+        if (quizSubmitted || !currentQuiz.length) return;
 
-        const unanswered = currentQuiz.filter(function (question, index) {
-            return !userAnswers[index];
+        const firstUnansweredIndex = currentQuiz.findIndex(function (question, index) {
+            return (
+                !Object.prototype.hasOwnProperty.call(userAnswers, index) ||
+                typeof userAnswers[index] !== "string" ||
+                userAnswers[index].trim() === ""
+            );
         });
 
-        if (unanswered.length) {
+        if (firstUnansweredIndex !== -1) {
+            currentQuestion = firstUnansweredIndex;
+            renderQuestion();
+
             alert("Please answer all questions before submitting.");
             return;
         }
@@ -608,36 +663,40 @@ document.addEventListener("DOMContentLoaded", function () {
     function displayResults(correctCount, totalQuestions, percentage) {
         previewContent.innerHTML = "";
 
+        const resultHeader = document.createElement("div");
+        resultHeader.className = "quiz-result-header";
+
         addTextElement(
-            previewContent,
+            resultHeader,
             "h2",
             "Quiz Results",
             "quiz-result-title"
         );
 
         addTextElement(
-            previewContent,
+            resultHeader,
             "p",
             correctCount + " out of " + totalQuestions + " correct answers",
             "quiz-result-score"
         );
 
         addTextElement(
-            previewContent,
+            resultHeader,
             "h3",
             percentage + "%",
             "quiz-result-percentage"
         );
 
         addTextElement(
-            previewContent,
+            resultHeader,
             "p",
-            "Review the answers below to see which topics you need to study again."
+            "Review your answers below to see which topics you need to study again."
         );
 
+        previewContent.appendChild(resultHeader);
+
         currentQuiz.forEach(function (question, index) {
-            const isCorrect =
-                userAnswers[index] === question.answer;
+            const isCorrect = userAnswers[index] === question.answer;
 
             const resultCard = document.createElement("div");
             resultCard.className = "quiz-result-card";
@@ -667,7 +726,8 @@ document.addEventListener("DOMContentLoaded", function () {
             addTextElement(
                 resultCard,
                 "p",
-                "Explanation: " + question.explanation
+                "Explanation: " + question.explanation,
+                "quiz-result-explanation"
             );
 
             previewContent.appendChild(resultCard);
@@ -682,25 +742,19 @@ document.addEventListener("DOMContentLoaded", function () {
             startQuiz(selectedReviewer);
         });
 
-        previewContent.appendChild(retryButton);
-
-        const backButton = document.createElement("a");
-        backButton.href = "reviewer.html";
-        backButton.className = "button button-outline";
-        backButton.textContent = "Back to Reviewer";
-
-        previewContent.appendChild(backButton);
+        addActionButtons(previewContent, [
+            retryButton,
+            createBackButton()
+        ]);
     }
 
-    if (quizMaterials) {
-        quizMaterials.addEventListener("click", function (event) {
-            const button = event.target.closest("[data-preview-material]");
+    quizMaterials.addEventListener("click", function (event) {
+        const button = event.target.closest("[data-preview-material]");
 
-            if (!button) return;
+        if (!button) return;
 
-            showMaterial(Number(button.dataset.previewMaterial));
-        });
-    }
+        showMaterial(Number(button.dataset.previewMaterial));
+    });
 
     if (closePreview) {
         closePreview.addEventListener("click", function () {
