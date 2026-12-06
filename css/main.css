@@ -2524,3 +2524,31 @@ textarea {
     width: 100%;
     text-align: center;
 }
+
+
+.flashcard-action-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-top: 16px;
+}
+
+.flashcard-action-buttons button {
+    flex: 0 1 auto;
+    min-width: 145px;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .flashcard-action-buttons {
+        gap: 8px;
+    }
+
+    .flashcard-action-buttons button {
+        flex: 1 1 140px;
+    }
+}
