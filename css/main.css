@@ -2536,16 +2536,28 @@ textarea {
     margin-top: 16px;
 }
 
+
+.flashcard-action-buttons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-top: 20px;
+}
+
 .flashcard-action-buttons button {
     flex: 0 1 auto;
     min-width: 145px;
     min-height: 44px;
+    padding: 12px 20px;
     white-space: nowrap;
 }
 
 @media (max-width: 600px) {
     .flashcard-action-buttons {
-        gap: 8px;
+        gap: 12px;
     }
 
     .flashcard-action-buttons button {
