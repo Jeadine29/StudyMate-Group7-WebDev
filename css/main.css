@@ -871,52 +871,24 @@ textarea {
 }
 
 
+
 /* Quiz Questions */
 
-.quiz-form {
+.quiz-options {
     display: grid;
-    gap: 20px;
+    gap: 14px;
+    margin: 24px 0;
 }
 
-.question-card {
-    min-width: 0;
-    padding: 25px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-}
-
-.question-card:focus-within {
-    border-color: var(--primary);
-    box-shadow: var(--shadow-soft);
-}
-
-.question-card legend {
-    width: 100%;
-    padding-bottom: 16px;
-    font-size: 1.02rem;
-    font-weight: 800;
-    line-height: 1.5;
-}
-
-.question-number {
-    display: block;
-    margin-bottom: 7px;
-    color: var(--primary);
-    font-size: 0.7rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-}
-
-.question-card label {
+.quiz-option {
     display: flex;
     align-items: center;
-    gap: 12px;
     width: 100%;
-    min-height: 52px;
-    padding: 13px 16px;
-    margin-top: 12px;
+    min-height: 54px;
+    padding: 15px 18px;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.5;
     color: var(--foreground);
     background: #fff;
     border: 1px solid var(--border);
@@ -926,40 +898,49 @@ textarea {
     transition: 0.2s ease;
 }
 
-.question-card label:hover {
+.quiz-option:hover {
     background: #faf9ff;
-    border-color: var(--primary-glow);
+    border-color: var(--primary);
 }
 
-.question-card label:has(input:checked) {
-    background: var(--primary-soft);
-    border-color: var(--primary);
+.quiz-option.selected {
     color: var(--primary);
+    background: var(--primary-soft);
+    border: 2px solid var(--primary);
     font-weight: 700;
 }
 
-.question-card input[type="radio"] {
-    width: 17px;
-    height: 17px;
-    flex: 0 0 17px;
-    margin: 0;
-    accent-color: var(--primary);
-    cursor: pointer;
-}
-
-.quiz-actions {
+.quiz-controls {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
+    margin-top: 24px;
     flex-wrap: wrap;
-    padding: 8px 0 20px;
 }
 
-.quiz-empty-icon {
-    font-size: 2.8rem;
-    margin-bottom: 12px;
+.quiz-progress {
+    width: 100%;
+    height: 8px;
+    margin: 16px 0;
+    overflow: hidden;
+    background: var(--border);
+    border-radius: 20px;
 }
+
+.quiz-progress-bar {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+.quiz-status {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
 
 /* Quiz Results */
 .result-card {
