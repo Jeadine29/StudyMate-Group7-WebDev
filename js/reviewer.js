@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", function () {
 
     const STUDYMATE = window.StudyMate;
@@ -22,11 +23,66 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    const reviewerStorageKey =
+        "studyMateReviewer_" + currentUser.email.toLowerCase();
+
     let generatedReviewer = null;
 
     function getUploadedFiles() {
         const files = STUDYMATE.getUserData("studyMateFiles", []);
         return Array.isArray(files) ? files : [];
+    }
+
+    function getSavedReviewers() {
+        try {
+            const saved = JSON.parse(
+                localStorage.getItem(reviewerStorageKey) || "[]"
+            );
+
+            return Array.isArray(saved) ? saved : [];
+        } catch (error) {
+            console.error("Unable to read saved reviewers:", error);
+            return [];
+        }
+    }
+
+    function saveReviewer(reviewer, fileId) {
+        const savedReviewers = getSavedReviewers();
+
+        const reviewerToSave = {
+            fileId: fileId,
+            title: reviewer.title,
+            subject: reviewer.subject,
+            fileName: reviewer.fileName,
+            summary: reviewer.summary,
+            keyPoints: reviewer.keyPoints,
+            definitions: reviewer.definitions,
+            sections: reviewer.sections,
+            lesson: reviewer.lesson,
+            generatedAt: new Date().toISOString()
+        };
+
+        const existingIndex = savedReviewers.findIndex(function (item) {
+            return item.fileId === fileId;
+        });
+
+        if (existingIndex !== -1) {
+            savedReviewers[existingIndex] = reviewerToSave;
+        } else {
+            savedReviewers.push(reviewerToSave);
+        }
+
+        try {
+            localStorage.setItem(
+                reviewerStorageKey,
+                JSON.stringify(savedReviewers)
+            );
+
+            return true;
+        } catch (error) {
+            console.error("Unable to save reviewer:", error);
+            throw new Error("Reviewer could not be saved in browser storage.");
+        }
     }
 
     function getSubjects() {
@@ -285,14 +341,16 @@ document.addEventListener("DOMContentLoaded", function () {
             return true;
         }
 
-        if (/^(introduction|overview|objectives|learning objectives|conclusion|summary|references|key terms|definition|definitions|examples|types|characteristics|advantages|disadvantages|importance|functions|components|characteristics|process|procedure|review questions)$/i.test(text)) {
+        if (/^(introduction|overview|objectives|learning objectives|conclusion|summary|references|key terms|definition|definitions|examples|types|characteristics|advantages|disadvantages|importance|functions|components|process|procedure|review questions)$/i.test(text)) {
             return true;
         }
 
-        if (text === text.toUpperCase() &&
+        if (
+            text === text.toUpperCase() &&
             /[A-Z]/.test(text) &&
             text.length >= 4 &&
-            text.split(" ").length <= 12) {
+            text.split(" ").length <= 12
+        ) {
             return true;
         }
 
@@ -360,6 +418,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .filter(Boolean);
 
         const sections = [];
+
         let currentSection = {
             heading: "Lesson Overview",
             content: []
@@ -577,7 +636,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         if (definitions.length) {
-            addTextElement(container, "h4", "Key Terms and Definitions", "reviewer-subheading");
+            addTextElement(
+                container,
+                "h4",
+                "Key Terms and Definitions",
+                "reviewer-subheading"
+            );
 
             container.appendChild(createTable(
                 ["Term", "Definition"],
@@ -599,7 +663,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         if (tableRows.length) {
-            addTextElement(container, "h4", "Organized Information", "reviewer-subheading");
+            addTextElement(
+                container,
+                "h4",
+                "Organized Information",
+                "reviewer-subheading"
+            );
 
             const firstRow = tableRows[0];
             const remainingRows = tableRows.slice(1);
@@ -638,7 +707,12 @@ document.addEventListener("DOMContentLoaded", function () {
         summarySection.className = "reviewer-block";
 
         addTextElement(summarySection, "h3", "Lesson Overview");
-        addTextElement(summarySection, "p", reviewer.summary, "reviewer-summary");
+        addTextElement(
+            summarySection,
+            "p",
+            reviewer.summary,
+            "reviewer-summary"
+        );
 
         card.appendChild(summarySection);
 
@@ -766,14 +840,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
             function drawRow(row, isHeader) {
                 const wrappedCells = row.map(function (cell) {
-                    return pdf.splitTextToSize(String(cell), columnWidth - padding * 2);
+                    return pdf.splitTextToSize(
+                        String(cell),
+                        columnWidth - padding * 2
+                    );
                 });
 
-                const maxLines = Math.max.apply(null, wrappedCells.map(function (lines) {
-                    return lines.length;
-                }));
+                const maxLines = Math.max.apply(
+                    null,
+                    wrappedCells.map(function (lines) {
+                        return lines.length;
+                    })
+                );
 
-                const rowHeight = Math.max(9, maxLines * 4.5 + padding * 2);
+                const rowHeight = Math.max(
+                    9,
+                    maxLines * 4.5 + padding * 2
+                );
 
                 checkPage(rowHeight);
 
@@ -823,7 +906,9 @@ document.addEventListener("DOMContentLoaded", function () {
         y += 12;
 
         pdf.setFontSize(20);
+
         const titleLines = pdf.splitTextToSize(reviewer.title, maxWidth);
+
         titleLines.forEach(function (line) {
             checkPage(10);
             pdf.text(line, margin, y);
@@ -834,6 +919,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         pdf.setFont("helvetica", "normal");
         pdf.setFontSize(10);
+
         addParagraph("Subject: " + reviewer.subject);
         addParagraph("Source: " + reviewer.fileName);
 
@@ -1003,6 +1089,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 selectedFile,
                 subjectSelect.value
             );
+
+            // Save reviewer for Flashcards and Quiz
+            saveReviewer(generatedReviewer, selectedFile.id);
 
             displayReviewer(generatedReviewer);
 
