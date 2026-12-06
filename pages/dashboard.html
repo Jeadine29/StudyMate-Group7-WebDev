@@ -3,97 +3,185 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard | StudyMate</title>
+
+    <title>Student Dashboard | StudyMate</title>
+
+    <meta name="description" content="Manage your study materials and learning activities with StudyMate.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/responsive.css">
+
     <script src="../js/studymate.js" defer></script>
     <script src="../js/dashboard.js" defer></script>
 </head>
+
 <body>
 
-<header class="app-header">
-    <div class="container app-header-inner">
-        <a class="app-brand" href="../index.html">
-                <img
-                    src="../assets/icons/studymate-logo.svg"
-                    width="38"
-                    height="38"
-                    alt="StudyMate Logo"
-                >
+    <header class="app-header">
+        <div class="container app-header-inner">
+
+            <a class="app-brand" href="../index.html">
+                <img src="../assets/icons/studymate-logo.svg"
+                     width="38" height="38" alt="StudyMate Logo">
 
                 <span>
                     StudyMate
                     <small>STUDY • FOCUS • LEARN</small>
                 </span>
-        </a>
+            </a>
 
-        <nav class="app-nav">
-            <a href="dashboard.html">Dashboard</a>
-            <a href="subjects.html">Subjects</a>
-            <a href="schedule.html">Schedule</a>
-            <a href="upload.html">Upload</a>
-            <a href="reviewer.html">Reviewer</a>
-            <a href="flashcards.html">Flashcards</a>
-            <a href="quiz.html">Quiz</a>
-            <a href="results.html">Results</a>
-            <button data-logout class="btn btn-outline btn-sm">Log out</button>
-        </nav>
-    </div>
-</header>
+            <nav class="app-nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="subjects.html">Subjects</a>
+                <a href="schedule.html">Schedule</a>
+                <a href="upload.html">Upload</a>
+                <a href="reviewer.html">Reviewer</a>
+                <a href="flashcards.html">Flashcards</a>
+                <a href="quiz.html">Quiz</a>
+                <a href="results.html">Results</a>
 
-<main class="container page-shell">
+                <button type="button" class="btn btn-outline btn-sm" data-logout>
+                    Log Out
+                </button>
+            </nav>
 
-    <div class="page-heading">
-        <p class="eyebrow">STUDY • FOCUS • LEARN</p>
-        <h1>Welcome to StudyMate!</h1>
-        <p>Your personal learning dashboard.</p>
-    </div>
-
-    <section class="dashboard-stats">
-
-        <div class="content-card">
-            <p>Uploaded Materials</p>
-            <h2 id="materialCount">0</h2>
         </div>
+    </header>
 
-        <div class="content-card">
-            <p>Available Flashcards</p>
-            <h2 id="flashcardCount">0</h2>
-        </div>
+    <main class="container page-shell">
 
-        <div class="content-card">
-            <p>Completed Quizzes</p>
-            <h2 id="quizCount">0</h2>
-        </div>
+        <section class="page-heading">
+            <p class="eyebrow">YOUR PERSONAL STUDY SPACE</p>
 
-    </section>
+            <h1>
+                Welcome, <span data-user-name>Student</span>!
+            </h1>
 
-    <section class="content-card">
-        <div class="section-heading">
-            <h2>Recent Materials</h2>
-            <a href="upload.html" class="btn btn-primary btn-sm">Upload Material</a>
-        </div>
+            <p>
+                Manage your learning materials, organize your study time,
+                and track your learning progress.
+            </p>
+        </section>
 
-        <div id="dashboardMaterials">
-            <div class="empty-state">
-                <h3>No materials uploaded yet.</h3>
-                <p>Upload your first lesson to start studying.</p>
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <span>📚</span>
+                <strong id="materialCount">0</strong>
+                <small>Uploaded Materials</small>
+            </article>
+
+            <article class="stat-card">
+                <span>🧠</span>
+                <strong id="flashcardCount">0</strong>
+                <small>Available Flashcards</small>
+            </article>
+
+            <article class="stat-card">
+                <span>📝</span>
+                <strong id="quizCount">0</strong>
+                <small>Completed Quizzes</small>
+            </article>
+
+        </section>
+
+        <section class="content-card">
+            <h2>Start Your Learning Journey</h2>
+
+            <p>
+                Upload your lesson materials first. StudyMate will use
+                your uploaded content to help you review and practice.
+            </p>
+
+            <div class="page-actions">
+                <a href="upload.html" class="btn btn-primary">
+                    Upload Materials
+                </a>
+
+                <a href="subjects.html" class="btn btn-outline">
+                    Explore Subjects
+                </a>
             </div>
+        </section>
+
+        <section>
+            <div class="page-heading">
+                <h2>My Study Tools</h2>
+                <p>Access your learning activities in one place.</p>
+            </div>
+
+            <div class="tool-grid">
+
+                <a href="upload.html" class="tool-card">
+                    <span>📤</span>
+                    <h3>Upload Materials</h3>
+                    <p>Add your lessons and study files.</p>
+                </a>
+
+                <a href="reviewer.html" class="tool-card">
+                    <span>📖</span>
+                    <h3>Reviewer</h3>
+                    <p>Review important information from your lessons.</p>
+                </a>
+
+                <a href="flashcards.html" class="tool-card">
+                    <span>🧠</span>
+                    <h3>Flashcards</h3>
+                    <p>Practice remembering important concepts.</p>
+                </a>
+
+                <a href="quiz.html" class="tool-card">
+                    <span>📝</span>
+                    <h3>Quiz</h3>
+                    <p>Test your knowledge and understanding.</p>
+                </a>
+
+                <a href="results.html" class="tool-card">
+                    <span>🏆</span>
+                    <h3>Results</h3>
+                    <p>Check your completed quiz scores.</p>
+                </a>
+
+                <a href="schedule.html" class="tool-card">
+                    <span>📅</span>
+                    <h3>Study Schedule</h3>
+                    <p>Organize your personal study activities.</p>
+                </a>
+
+            </div>
+        </section>
+
+        <section class="content-card" style="margin-top: 28px;">
+
+            <div class="row" style="justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <h2>My Recent Materials</h2>
+
+                <a href="upload.html" class="btn btn-outline back-button">
+                    View All Materials →
+                </a>
+            </div>
+
+            <div id="dashboardMaterials">
+                <p class="empty-state">
+                    You haven't uploaded any materials yet.
+                    Start by adding your first lesson.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="app-footer">
+        <div class="container">
+            © 2026 StudyMate | STUDY • FOCUS • LEARN
         </div>
-    </section>
-
-    <section class="content-card">
-        <h2>Quick Access</h2>
-
-        <div class="dashboard-quick-links">
-            <a href="subjects.html" class="btn btn-outline">My Subjects</a>
-            <a href="reviewer.html" class="btn btn-outline">My Reviewer</a>
-            <a href="flashcards.html" class="btn btn-outline">Flashcards</a>
-            <a href="quiz.html" class="btn btn-outline">Take a Quiz</a>
-            <a href="results.html" class="btn btn-outline">My Results</a>
-        </div>
-    </section>
-
-</main>
+    </footer>
 
 </body>
 </html>
