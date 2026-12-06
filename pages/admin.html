@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | StudyMate</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/admin.css">
+
+    <script src="../js/studymate.js" defer></script>
+    <script src="../js/admin.js" defer></script>
+</head>
+
+<body class="admin-body">
+
+    <div class="admin-layout">
+
+        <aside class="admin-sidebar">
+
+            <a href="index.html" class="brand">
+                <img
+                    src="../assets/icons/studymate-logo.svg"
+                    alt="StudyMate logo"
+                    width="40"
+                    height="40"
+                >
+
+                <span class="brand-text">
+                    <span class="brand-name">StudyMate</span>
+                    <span class="brand-tag">STUDY • FOCUS • LEARN</span>
+                </span>
+            </a>
+
+            <div class="sidebar-label">ADMIN MENU</div>
+
+            <nav class="admin-nav">
+                <a href="#overview" class="active">
+                    <span>▦</span> Overview
+                </a>
+
+                <a href="#students">
+                    <span>♙</span> Students
+                </a>
+
+                <a href="#activity">
+                    <span>▤</span> Activity
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <div class="admin-profile">
+                    <div class="profile-avatar">A</div>
+
+                    <div>
+                        <strong>Administrator</strong>
+                        <small>Admin Account</small>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    id="adminLogout"
+                    class="logout-button"
+                >
+                    ↪ Log Out
+                </button>
+
+            </div>
+
+        </aside>
+
+        <main class="admin-main">
+
+            <header class="admin-header">
+
+                <div>
+                    <p class="admin-eyebrow">STUDYMATE ADMINISTRATION</p>
+
+                    <h1>Admin Dashboard</h1>
+
+                    <p class="admin-subtitle">
+                        Manage student accounts and monitor StudyMate activity.
+                    </p>
+                </div>
+
+                <div class="admin-header-date" id="currentDate"></div>
+
+            </header>
+
+            <section id="overview" class="admin-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Overview</h2>
+                        <p>Here's what's happening in StudyMate.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+                        <div class="stat-icon purple">♙</div>
+
+                        <div>
+                            <p>Registered Students</p>
+                            <h3 id="totalStudents">0</h3>
+                        </div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-icon blue">▤</div>
+
+                        <div>
+                            <p>Uploaded Materials</p>
+                            <h3 id="totalMaterials">0</h3>
+                        </div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-icon green">▦</div>
+
+                        <div>
+                            <p>Class Schedules</p>
+                            <h3 id="totalSchedules">0</h3>
+                        </div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-icon orange">✓</div>
+
+                        <div>
+                            <p>Quiz Attempts</p>
+                            <h3 id="totalResults">0</h3>
+                        </div>
+                    </article>
+
+                </div>
+
+            </section>
+
+            <section id="students" class="admin-section">
+
+                <div class="section-heading students-heading">
+
+                    <div>
+                        <h2>Registered Students</h2>
+                        <p>View the accounts registered in StudyMate.</p>
+                    </div>
+
+                    <div class="student-search">
+                        <input
+                            type="search"
+                            id="studentSearch"
+                            placeholder="Search students..."
+                            aria-label="Search students"
+                        >
+                    </div>
+
+                </div>
+
+                <div class="admin-table-wrapper">
+
+                    <table class="admin-table">
+
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Email Address</th>
+                                <th>Materials</th>
+                                <th>Schedules</th>
+                                <th>Quiz Attempts</th>
+                                <th>Account Created</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="studentTableBody">
+                            <tr>
+                                <td colspan="6" class="table-empty">
+                                    Loading student accounts...
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p class="table-note" id="studentCount">
+                    Showing 0 students
+                </p>
+
+            </section>
+
+            <section id="activity" class="admin-section">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Recent Uploaded Materials</h2>
+                        <p>Study materials uploaded by registered students.</p>
+                    </div>
+                </div>
+
+                <div class="activity-list" id="recentMaterials">
+                    <div class="activity-empty">
+                        No uploaded materials yet.
+                    </div>
+                </div>
+
+            </section>
+
+            <footer class="admin-footer">
+                <p>StudyMate · STUDY • FOCUS • LEARN</p>
+                <small>Admin Dashboard</small>
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>
