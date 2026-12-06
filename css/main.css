@@ -2475,3 +2475,37 @@ textarea {
         gap: 8px;
     }
 }
+
+/* Flashcards Center Alignment */
+
+.flashcard-grid {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.flashcard-study {
+    width: 100%;
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+.flashcard-info {
+    width: 100%;
+}
+
+.flashcard-card {
+    width: 100%;
+    margin: 0 auto;
+}
+
+.flashcard-controls {
+    justify-content: center;
+    width: 100%;
+}
+
+.flashcard-status {
+    text-align: center;
+    width: 100%;
+}
