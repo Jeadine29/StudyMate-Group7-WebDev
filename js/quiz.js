@@ -70,9 +70,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function getAttemptCount(reviewer) {
-        if (!reviewer) return 0;
+        if (!reviewer || !reviewer.fileId) return 0;
 
-        const materialId = String(reviewer.fileId || "");
+        const materialId = String(reviewer.fileId);
 
         return getQuizResults().filter(function (result) {
             return String(result.fileId || "") === materialId;
@@ -81,11 +81,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function saveQuizResult(correctCount, totalQuestions, percentage) {
         try {
+            if (!selectedReviewer || !selectedReviewer.fileId) {
+                console.error("No selected material was found.");
+                return false;
+            }
+
             const results = getQuizResults();
 
             const result = {
-                id: "quiz_" + Date.now(),
-                fileId: selectedReviewer.fileId || "",
+                id: "quiz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+                fileId: String(selectedReviewer.fileId),
                 materialTitle: selectedReviewer.title || "Untitled Material",
                 subject: selectedReviewer.subject || "Uncategorized",
                 attempt: currentAttemptNumber,
@@ -110,9 +115,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const savedResults = getQuizResults();
 
-            return savedResults.some(function (item) {
+            const saved = savedResults.some(function (item) {
                 return item.id === result.id;
             });
+
+            if (!saved) {
+                console.error("Quiz result was not found after saving.");
+            }
+
+            return saved;
         } catch (error) {
             console.error("Unable to save quiz result:", error);
             return false;
@@ -151,8 +162,8 @@ document.addEventListener("DOMContentLoaded", function () {
             <p>${escapeHTML(message)}</p>
             ${
                 showUpload
-                    ? `<a href="upload.html" class="button">Upload Study Materials</a>`
-                    : `<a href="reviewer.html" class="button">Go to Reviewer</a>`
+                    ? '<a href="upload.html" class="button">Upload Study Materials</a>'
+                    : '<a href="reviewer.html" class="button">Go to Reviewer</a>'
             }
         `;
     }
@@ -163,7 +174,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         availableMaterials = files.map(function (file) {
             const reviewer = reviewers.find(function (item) {
-                return item.fileId === file.id;
+                return String(item.fileId) === String(file.id);
             });
 
             return {
@@ -208,9 +219,11 @@ document.addEventListener("DOMContentLoaded", function () {
         quizMaterials.innerHTML = availableMaterials.map(function (item, index) {
             const file = item.file;
             const reviewer = item.reviewer;
+
             const attempts = getAttemptCount({
                 fileId: file.id
             });
+
             const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
 
             return `
@@ -330,8 +343,8 @@ document.addEventListener("DOMContentLoaded", function () {
         addTextElement(
             previewContent,
             "p",
-            attempts + " of " + MAX_ATTEMPTS + " attempts used. " +
-                remaining + " remaining.",
+            attempts + " of " + MAX_ATTEMPTS +
+                " attempts used. " + remaining + " remaining.",
             "quiz-status"
         );
 
@@ -344,7 +357,8 @@ document.addEventListener("DOMContentLoaded", function () {
             startButton.disabled = true;
         } else {
             startButton.textContent =
-                "Start Quiz (Attempt " + (attempts + 1) + " of " + MAX_ATTEMPTS + ")";
+                "Start Quiz (Attempt " + (attempts + 1) +
+                " of " + MAX_ATTEMPTS + ")";
 
             startButton.addEventListener("click", function () {
                 startQuiz(reviewer);
@@ -378,6 +392,7 @@ document.addEventListener("DOMContentLoaded", function () {
             previewStatus.textContent = "Subject: " + selectedReviewer.subject;
         }
 
+        quizEmpty.hidden = true;
         quizAvailable.hidden = true;
         quizPreview.hidden = false;
 
@@ -910,7 +925,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             buttons.push(retryButton);
-        } else {
+        } else if (attemptsUsed >= MAX_ATTEMPTS) {
             addTextElement(
                 previewContent,
                 "p",
@@ -924,9 +939,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         addActionButtons(previewContent, buttons);
 
-        if (savedSuccessfully) {
-            renderMaterials();
-        }
+        // Keep the results visible. Do not call renderMaterials() here.
     }
 
     quizMaterials.addEventListener("click", function (event) {
@@ -939,6 +952,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (closePreview) {
         closePreview.addEventListener("click", function () {
+            renderMaterials();
             quizPreview.hidden = true;
             quizAvailable.hidden = false;
         });
