@@ -2646,3 +2646,42 @@ textarea {
         flex: 1 1 140px;
     }
 }
+
+/* Quiz Attempt and Save Status */
+#quizPreviewContent .quiz-status {
+    margin: 18px 0;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.6;
+}
+
+#quizPreviewContent .quiz-correct-answer {
+    color: #16834a;
+}
+
+#quizPreviewContent .quiz-wrong-answer {
+    color: #d14343;
+}
+
+#quizPreviewContent .quiz-action-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+#quizPreviewContent .quiz-action-buttons button,
+#quizPreviewContent .quiz-action-buttons a {
+    min-height: 44px;
+    padding: 12px 22px;
+}
+
+@media (max-width: 600px) {
+    #quizPreviewContent .quiz-action-buttons button,
+    #quizPreviewContent .quiz-action-buttons a {
+        flex: 1 1 140px;
+        text-align: center;
+    }
+}
