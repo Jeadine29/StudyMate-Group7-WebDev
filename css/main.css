@@ -880,7 +880,10 @@ textarea {
     margin: 24px 0;
 }
 
-.quiz-option {
+
+.quiz-option,
+.quiz-option.button,
+.quiz-option.button-outline {
     display: flex;
     align-items: center;
     width: 100%;
@@ -894,20 +897,25 @@ textarea {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     font-weight: 500;
+    box-shadow: none;
     cursor: pointer;
     transition: 0.2s ease;
 }
 
 .quiz-option:hover {
+    color: var(--foreground);
     background: #faf9ff;
     border-color: var(--primary);
 }
 
-.quiz-option.selected {
+.quiz-option.selected,
+.quiz-option.selected.button,
+.quiz-option.selected.button-outline {
     color: var(--primary);
     background: var(--primary-soft);
     border: 2px solid var(--primary);
     font-weight: 700;
+    box-shadow: none;
 }
 
 .quiz-controls {
