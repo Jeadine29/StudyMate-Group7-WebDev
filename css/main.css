@@ -1069,7 +1069,7 @@ textarea {
     color: var(--success);
 }
 
-/* StudyMate Hero Image - Jeadine */
+/* StudyMate Hero Image */
 .hero-visual--image {
     display: flex;
     align-items: center;
@@ -1258,6 +1258,146 @@ textarea {
     font-size: 0.78rem;
 }
 
+/* Subjects Page */
+.page-container {
+    width: 100%;
+    max-width: 1120px;
+    min-height: calc(100vh - 150px);
+    margin: 0 auto;
+    padding: 42px 24px 60px;
+}
+
+.page-container .page-heading {
+    margin-bottom: 32px;
+}
+
+.page-container .page-heading h1 {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    margin: 6px 0;
+}
+
+.page-container .page-heading > p:not(.eyebrow) {
+    color: var(--muted);
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.section-heading h2 {
+    font-size: 1.35rem;
+}
+
+.subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.subjects-grid .subject-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+    padding: 22px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.2s ease, border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.subjects-grid .subject-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-soft);
+}
+
+.subjects-grid .subject-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    background: var(--primary-soft);
+    border-radius: 13px;
+    font-size: 1.5rem;
+}
+
+.subjects-grid .subject-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.subjects-grid .subject-details h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.subjects-grid .subject-details p {
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.subjects-grid .subject-details small {
+    display: block;
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.subjects-grid .subject-details .subject-status {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 4px 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.subjects-grid .subject-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.subjects-grid .subject-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 13px;
+    background: var(--gradient-primary);
+    color: #fff;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+
+.subjects-grid .subject-actions .button:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+}
+
+.page-container .empty-state {
+    margin-top: 15px;
+    padding: 45px 20px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-lg);
+}
+
 /* Responsive Design */
 @media (max-width: 960px) {
     .hero-inner {
@@ -1306,6 +1446,23 @@ textarea {
     .subject-grid,
     .flashcard-grid {
         grid-template-columns: 1fr;
+    }
+
+    /* Subjects Page Responsive */
+    .subjects-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .subjects-grid .subject-card {
+        flex-wrap: wrap;
+    }
+
+    .subjects-grid .subject-actions {
+        width: 100%;
+    }
+
+    .subjects-grid .subject-actions .button {
+        width: 100%;
     }
 
     .auth-card {
@@ -1388,6 +1545,23 @@ textarea {
 }
 
 @media (max-width: 480px) {
+    /* Subjects Page Mobile */
+    .page-container {
+        padding: 30px 16px 45px;
+    }
+
+    .subjects-grid .subject-card {
+        padding: 18px;
+        gap: 12px;
+    }
+
+    .subjects-grid .subject-icon {
+        flex-basis: 42px;
+        width: 42px;
+        height: 42px;
+        font-size: 1.3rem;
+    }
+
     .multi-select-options {
         gap: 4px;
         padding: 8px;
@@ -1399,4 +1573,763 @@ textarea {
         padding: 8px 6px;
         font-size: 0.75rem;
     }
+}
+
+/* SUBJECTS PAGE - BUTTON FIX*/
+/* General buttons used on Subjects page */
+.page-container .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+
+    background: var(--gradient-primary);
+    color: #ffffff;
+
+    border: none;
+    border-radius: var(--radius-sm);
+
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+    text-align: center;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.page-container .button:hover {
+    background: var(--primary);
+    color: #ffffff;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+}
+
+.page-container .button:active {
+    transform: translateY(0);
+}
+
+/* Upload button beside Your Uploaded Materials */
+.section-heading .button {
+    flex-shrink: 0;
+}
+
+/* Buttons inside empty states */
+.page-container .empty-state .button {
+    margin-top: 12px;
+}
+
+/* Buttons inside subject cards */
+.subject-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0;
+    padding: 9px 15px;
+
+    background: var(--gradient-primary);
+    color: #ffffff;
+
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* Mobile button layout */
+@media (max-width: 760px) {
+    .section-heading .button {
+        width: 100%;
+    }
+
+    .subject-actions {
+        width: 100%;
+    }
+
+    .subject-actions .button {
+        width: 100%;
+    }
+}
+
+/* Uploaded Materials List */
+.file-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+}
+
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 16px;
+    margin-bottom: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.file-details {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.file-details strong {
+    overflow-wrap: anywhere;
+}
+
+.file-details small {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+@media (max-width: 480px) {
+    .file-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* Uploaded Materials and Subjects Buttons */
+
+.subject-actions,
+.file-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.subject-actions button,
+.file-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    min-height: 30px;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+/* Open Button */
+.subject-actions button[data-open-id],
+.file-actions button[data-open-file] {
+    background: var(--primary);
+    color: #fff;
+}
+
+.subject-actions button[data-open-id]:hover,
+.file-actions button[data-open-file]:hover {
+    background: #5848d6;
+}
+
+/* Remove Button */
+.subject-actions button[data-remove-id],
+.file-actions button[data-remove-file] {
+    background: #fff0f0;
+    color: #dc3545;
+}
+
+.subject-actions button[data-remove-id]:hover,
+.file-actions button[data-remove-file]:hover {
+    background: #dc3545;
+    color: #fff;
+}
+
+/* Disabled Button */
+.subject-actions button:disabled,
+.file-actions button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .subject-actions,
+    .file-actions {
+        width: 100%;
+    }
+}
+
+
+/* Reviewer Page */
+
+#reviewerContent .form-group {
+    margin-bottom: 18px;
+}
+
+#reviewerSubject,
+#reviewerMaterial {
+    width: 100%;
+}
+
+#generateReviewer {
+    display: inline-flex;
+    width: auto;
+    min-width: 170px;
+    margin-top: 5px;
+    justify-content: center;
+}
+
+#generateReviewer:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* Reviewer Page */
+
+#reviewerContent .form-group {
+    margin-bottom: 18px;
+}
+
+#reviewerSubject,
+#reviewerMaterial {
+    width: 100%;
+}
+
+#reviewerMaterial:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#generateReviewer {
+    display: inline-flex;
+    width: auto;
+    min-width: 160px;
+    padding: 10px 18px;
+    margin-top: 5px;
+    justify-content: center;
+}
+
+#generateReviewer:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#reviewerResult {
+    margin-top: 20px;
+}
+
+
+/* Generated Reviewer */
+
+#reviewerResult {
+    margin-top: 24px;
+}
+
+#reviewerResult .content-card {
+    line-height: 1.7;
+}
+
+#reviewerResult h2 {
+    margin-bottom: 15px;
+}
+
+#reviewerResult h3 {
+    margin-top: 22px;
+    margin-bottom: 8px;
+}
+
+#reviewerResult p {
+    overflow-wrap: anywhere;
+}
+
+#reviewerResult ul {
+    padding-left: 22px;
+    margin-bottom: 20px;
+}
+
+#reviewerResult li {
+    margin-bottom: 10px;
+}
+
+#reviewerResult button {
+    width: auto;
+    margin-top: 15px;
+}
+
+
+/* Reviewer Layout */
+
+.reviewer-document {
+    max-width: 100%;
+    padding: 28px;
+    line-height: 1.7;
+}
+
+.reviewer-header {
+    padding-bottom: 22px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #e9e7f5;
+}
+
+.reviewer-eyebrow {
+    color: #6c5ce7;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    margin-bottom: 8px;
+}
+
+.reviewer-title {
+    color: #29243f;
+    font-size: 1.8rem;
+    line-height: 1.3;
+    margin-bottom: 8px;
+}
+
+.reviewer-subject {
+    color: #6c5ce7;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.reviewer-source {
+    color: #888;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.reviewer-block {
+    margin-bottom: 30px;
+}
+
+.reviewer-block > h3 {
+    color: #5142bd;
+    font-size: 1.15rem;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eeecf8;
+}
+
+.reviewer-summary {
+    white-space: pre-line;
+    color: #444;
+    line-height: 1.8;
+}
+
+.reviewer-topic {
+    margin-bottom: 24px;
+}
+
+.reviewer-topic h4,
+.reviewer-subheading {
+    color: #302b49;
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 18px 0 10px;
+}
+
+.reviewer-paragraph {
+    color: #4d4d4d;
+    line-height: 1.8;
+    margin-bottom: 13px;
+    overflow-wrap: anywhere;
+}
+
+.reviewer-list {
+    padding-left: 23px;
+    margin: 10px 0 18px;
+}
+
+.reviewer-list li {
+    color: #4d4d4d;
+    line-height: 1.7;
+    margin-bottom: 9px;
+    padding-left: 4px;
+}
+
+.reviewer-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0 22px;
+    border: 1px solid #e8e5f5;
+    border-radius: 10px;
+}
+
+.reviewer-table {
+    width: 100%;
+    min-width: 360px;
+    border-collapse: collapse;
+    background: #fff;
+}
+
+.reviewer-table th {
+    background: #6c5ce7;
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: left;
+    padding: 13px 15px;
+}
+
+.reviewer-table td {
+    color: #444;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    padding: 12px 15px;
+    border-top: 1px solid #eeeaf8;
+    vertical-align: top;
+}
+
+.reviewer-table tbody tr:nth-child(even) {
+    background: #f8f7ff;
+}
+
+.reviewer-download {
+    width: auto;
+    min-width: 190px;
+    padding: 11px 18px;
+    margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+    .reviewer-document {
+        padding: 18px;
+    }
+
+    .reviewer-title {
+        font-size: 1.45rem;
+    }
+
+    .reviewer-table th,
+    .reviewer-table td {
+        padding: 10px;
+    }
+}
+
+
+/* Forgot Password Link - Login Page */
+
+.forgot-password-link {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -10px;
+    margin-bottom: 5px;
+}
+
+.forgot-password-link a {
+    color: var(--primary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+
+.forgot-password-link a:hover {
+    text-decoration: underline;
+}
+
+
+/* Forgot Password Page */
+
+.forgot-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 16px;
+    background: var(--primary-soft, #f0eeff);
+}
+
+.forgot-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 35px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 10px 35px rgba(40, 30, 100, 0.08);
+}
+
+.forgot-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 30px;
+    text-decoration: none;
+}
+
+.forgot-brand img {
+    width: 45px;
+    height: 45px;
+    object-fit: contain;
+}
+
+.forgot-brand span {
+    display: flex;
+    flex-direction: column;
+}
+
+.forgot-brand strong {
+    color: var(--text-dark, #25233a);
+    font-size: 1.1rem;
+}
+
+.forgot-brand small {
+    margin-top: 3px;
+    color: var(--text-muted, #88849b);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.forgot-heading {
+    margin-bottom: 25px;
+}
+
+.forgot-heading h1 {
+    margin-bottom: 8px;
+    color: var(--text-dark, #25233a);
+    font-size: 1.7rem;
+}
+
+.forgot-heading p {
+    color: var(--text-muted, #777);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.forgot-card .form-group {
+    margin-bottom: 18px;
+}
+
+.forgot-card .form-group label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+}
+
+.forgot-card .form-group input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.reset-button {
+    width: 100%;
+    margin-top: 5px;
+}
+
+.reset-message {
+    display: none;
+    margin: 12px 0;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.reset-message.error {
+    display: block;
+    color: #dc3545;
+}
+
+.reset-message.success {
+    display: block;
+    color: #198754;
+}
+
+.forgot-footer {
+    margin-top: 22px;
+    text-align: center;
+}
+
+.forgot-footer a {
+    color: var(--primary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.forgot-footer a:hover {
+    text-decoration: underline;
+}
+
+
+/* Forgot Password Responsive Design */
+
+@media (max-width: 480px) {
+    .forgot-card {
+        padding: 25px 20px;
+    }
+}
+
+/* Forgot Password Input Styling */
+
+.forgot-card .form-group input {
+    display: block;
+    width: 100%;
+    min-height: 45px;
+    padding: 10px 13px;
+    margin-top: 7px;
+
+    border: 1px solid #d9d5eb;
+    border-radius: 9px;
+
+    background: #ffffff;
+    color: #25233a;
+
+    font-family: inherit;
+    font-size: 0.9rem;
+
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.forgot-card .form-group input:focus {
+    border-color: #6c5ce7;
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.12);
+}
+
+.forgot-card .form-group input::placeholder {
+    color: #aaa6b8;
+    font-size: 0.85rem;
+}
+
+.forgot-card .form-group label {
+    color: #25233a;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+
+/* Class Days Dropdown */
+
+.schedule-days-group {
+    position: relative;
+    margin-bottom: 18px;
+}
+
+.day-selection-label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.multi-select {
+    position: relative;
+    width: 100%;
+}
+
+.multi-select-trigger {
+    width: 100%;
+    min-height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border: 1px solid #d9d5eb;
+    border-radius: 9px;
+    background: #fff;
+    color: #25233a;
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.multi-select-trigger:focus {
+    outline: none;
+    border-color: #6c5ce7;
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.12);
+}
+
+.dropdown-arrow {
+    font-size: 1.2rem;
+    color: #6c5ce7;
+}
+
+.multi-select-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 20;
+    width: 100%;
+    max-height: 230px;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid #e5e1f2;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(40, 30, 100, 0.12);
+}
+
+.multi-select-options[hidden] {
+    display: none !important;
+}
+
+.multi-select-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.multi-select-option:hover {
+    background: #f0eeff;
+}
+
+.multi-select-option input {
+    width: 16px;
+    height: 16px;
+    accent-color: #6c5ce7;
+}
+
+.day-selection-hint {
+    display: block;
+    margin-top: 7px;
+    color: #88849b;
+    font-size: 0.78rem;
+}
+
+/* Weekly Timetable */
+
+.schedule-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.schedule-table th,
+.schedule-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #eeeaf6;
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+.schedule-table th {
+    background: #f0eeff;
+    color: #5143b8;
+    font-weight: 700;
+}
+
+.schedule-delete-btn {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 7px;
+    background: #fff0f0;
+    color: #dc3545;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.schedule-delete-btn:hover {
+    background: #dc3545;
+    color: #fff;
 }
