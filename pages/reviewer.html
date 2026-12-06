@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,25 +6,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Reviewer | StudyMate</title>
     <link rel="stylesheet" href="../css/main.css">
-    <script src="../js/studymate.js" defer></script>
+    
+<script src="../js/studymate.js" defer></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+
+<script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+<script src="../js/reviewer.js" defer></script>
+
 </head>
 <body>
 
 <header class="app-header">
     <div class="container app-header-inner">
         <a class="app-brand" href="../index.html">
-                <img
-                    src="../assets/icons/studymate-logo.svg"
-                    width="38"
-                    height="38"
-                    alt="StudyMate Logo"
-                >
+            <img
+                src="../assets/icons/studymate-logo.svg"
+                width="38"
+                height="38"
+                alt="StudyMate Logo"
+            >
 
-                <span>
-                    StudyMate
-                    <small>STUDY • FOCUS • LEARN</small>
-                </span>
-            </a>
+            <span>
+                StudyMate
+                <small>STUDY • FOCUS • LEARN</small>
+            </span>
+        </a>
 
         <nav class="app-nav">
             <a href="dashboard.html">Dashboard</a>
@@ -40,18 +51,44 @@
     <div class="page-heading">
         <p class="eyebrow">YOUR LEARNING MATERIALS</p>
         <h1>My Reviewer</h1>
-        <p>Your uploaded lessons will appear here.</p>
+        <p>Generate simplified reviewers from your uploaded lessons.</p>
     </div>
 
-    <section id="reviewerContent">
-        <div class="content-card empty-state">
-            <h2>No reviewer available yet.</h2>
-            <p>Upload your lesson materials first.</p>
-            <a href="upload.html" class="btn btn-primary">
-                Upload Materials
-            </a>
+    
+<section id="reviewerContent">
+
+    <div class="content-card">
+        <h2>Select Your Learning Material</h2>
+        <p>Choose an uploaded lesson to create your reviewer.</p>
+
+        <div class="form-group">
+            <label for="reviewerSubject">Subject</label>
+            <select id="reviewerSubject">
+                <option value="">Select a subject</option>
+            </select>
         </div>
-    </section>
+
+        <div class="form-group">
+            <label for="reviewerMaterial">Learning Material</label>
+            <select id="reviewerMaterial" disabled>
+                <option value="">Select a subject first</option>
+            </select>
+        </div>
+
+        <button
+            type="button"
+            id="generateReviewer"
+            class="btn btn-primary"
+            disabled
+        >
+            Generate Reviewer
+        </button>
+    </div>
+
+    <div id="reviewerResult"></div>
+
+</section>
+
 
     <div class="page-actions">
         <a href="dashboard.html" class="btn btn-outline">Dashboard</a>
