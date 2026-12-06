@@ -1,6 +1,4 @@
-
 document.addEventListener("DOMContentLoaded", function () {
-
     const STUDYMATE = window.StudyMate;
 
     const subjectSelect = document.querySelector("#reviewerSubject");
@@ -11,8 +9,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const DB_NAME = "StudyMateMaterialsDB";
     const STORE_NAME = "materials";
 
-    if (!STUDYMATE) {
-        console.error("StudyMate is not available.");
+    if (!STUDYMATE || !subjectSelect || !materialSelect || !generateButton || !reviewerResult) {
+        console.error("Reviewer page elements or StudyMate are missing.");
         return;
     }
 
@@ -77,8 +75,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 reviewerStorageKey,
                 JSON.stringify(savedReviewers)
             );
-
-            return true;
         } catch (error) {
             console.error("Unable to save reviewer:", error);
             throw new Error("Reviewer could not be saved in browser storage.");
@@ -193,7 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function cleanText(text) {
-        return text
+        return String(text)
             .replace(/\r/g, "\n")
             .replace(/\u00a0/g, " ")
             .replace(/[ \t]+/g, " ")
@@ -246,11 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 });
 
                 if (!line) {
-                    line = {
-                        y: item.y,
-                        items: []
-                    };
-
+                    line = { y: item.y, items: [] };
                     lines.push(line);
                 }
 
@@ -266,11 +258,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     return a.x - b.x;
                 });
 
-                const row = line.items.map(function (item) {
+                fullText += line.items.map(function (item) {
                     return item.text;
-                }).join(" ");
-
-                fullText += row + "\n";
+                }).join(" ") + "\n";
             });
 
             fullText += "\n";
@@ -315,33 +305,56 @@ document.addEventListener("DOMContentLoaded", function () {
                 text
                     .replace(/\\par[d]?/g, "\n")
                     .replace(/\\'[0-9a-f]{2}/gi, " ")
-                    .replace(/\\[a-z]+\d*\* ?/gi, " ")
+                    .replace(/\\[a-z]+\d*\*? ?/gi, " ")
                     .replace(/[{}]/g, "")
             );
         }
 
         throw new Error(
-            "This file format is not supported for text extraction yet. " +
-            "Please use PDF, DOCX, TXT, MD, CSV, or RTF."
+            "Unsupported file format. Please use PDF, DOCX, TXT, MD, CSV, or RTF."
+        );
+    }
+
+    function isInstructionLine(line) {
+        const text = line.trim().toLowerCase();
+
+        return (
+            /^how to use this reviewer/.test(text) ||
+            /^how to study this reviewer/.test(text) ||
+            /^instructions?:/.test(text) ||
+            /^study tips?:/.test(text) ||
+            /^end of reviewer/.test(text) ||
+            /^topics covered/.test(text) ||
+            /^reviewer\s+page\s+\d+/i.test(text) ||
+            /^page\s+\d+(\s+of\s+\d+)?$/i.test(text) ||
+            /^last-minute study checklist/.test(text)
+        );
+    }
+
+    function isExcludedHeading(line) {
+        const text = line.trim().toLowerCase();
+
+        return (
+            text.startsWith("how to use") ||
+            text.startsWith("how to study") ||
+            text.startsWith("study checklist") ||
+            text.startsWith("last-minute study checklist") ||
+            text.startsWith("reviewer instructions")
         );
     }
 
     function isHeading(line) {
         const text = line.trim();
 
-        if (!text || text.length > 100) {
+        if (!text || text.length > 110) {
             return false;
         }
 
+        if (/^\d{1,2}\.\s+[A-Z]/.test(text)) {
+            return true;
+        }
+
         if (/^(chapter|unit|lesson|module|part)\s+[\w\d]+/i.test(text)) {
-            return true;
-        }
-
-        if (/^\d+(\.\d+)*\.?\s+[A-Z]/.test(text)) {
-            return true;
-        }
-
-        if (/^(introduction|overview|objectives|learning objectives|conclusion|summary|references|key terms|definition|definitions|examples|types|characteristics|advantages|disadvantages|importance|functions|components|process|procedure|review questions)$/i.test(text)) {
             return true;
         }
 
@@ -354,163 +367,153 @@ document.addEventListener("DOMContentLoaded", function () {
             return true;
         }
 
-        return false;
+        return /^(introduction|overview|conclusion|summary|common mistakes|practice questions|answer key|examples|key terms|definitions)$/i.test(text);
     }
 
     function isBullet(line) {
         return /^([-•●▪◦*]|\d+[.)])\s+/.test(line.trim());
     }
 
-    function isDefinition(line) {
-        return /^.{2,65}:\s+\S/.test(line.trim());
+    function cleanHeading(line) {
+        return line.replace(/^\d{1,2}\.\s*/, "").trim();
     }
 
-    function splitDefinition(line) {
-        const position = line.indexOf(":");
-
-        if (position === -1) {
-            return null;
-        }
-
-        const term = line.substring(0, position).trim();
-        const meaning = line.substring(position + 1).trim();
-
-        if (!term || !meaning) {
-            return null;
-        }
-
-        return {
-            term: term,
-            meaning: meaning
-        };
+    function cleanLine(line) {
+        return line
+            .replace(/^([-•●▪◦*]|\d+[.)])\s+/, "")
+            .replace(/\s+/g, " ")
+            .trim();
     }
 
-    function getParagraphs(text) {
-        return text
-            .split(/\n\s*\n/)
-            .map(function (paragraph) {
-                return paragraph.replace(/\s+/g, " ").trim();
-            })
-            .filter(function (paragraph) {
-                return paragraph.length > 0;
-            });
-    }
+    function shouldKeepLine(line) {
+        const text = line.trim();
 
-    function createSummary(text) {
-        const paragraphs = getParagraphs(text)
-            .filter(function (paragraph) {
-                return paragraph.length > 45;
-            });
-
-        if (!paragraphs.length) {
-            return "Review the organized lesson sections below to understand the main topics.";
+        if (!text || isInstructionLine(text)) {
+            return false;
         }
 
-        return paragraphs.slice(0, 2).join("\n\n");
+        if (/^C Programming Reviewer Page \d+$/i.test(text)) {
+            return false;
+        }
+
+        if (/^End of reviewer\.?$/i.test(text)) {
+            return false;
+        }
+
+        return true;
     }
 
     function createReviewerSections(text) {
-        const lines = text
+        const lines = cleanText(text)
             .split("\n")
             .map(function (line) {
                 return line.trim();
             })
-            .filter(Boolean);
+            .filter(shouldKeepLine);
 
         const sections = [];
-
-        let currentSection = {
-            heading: "Lesson Overview",
-            content: []
-        };
+        let currentSection = null;
+        let skipChecklist = false;
 
         function saveSection() {
-            if (currentSection.content.length) {
+            if (currentSection && currentSection.content.length) {
                 sections.push(currentSection);
             }
         }
 
         lines.forEach(function (line) {
+            if (/^last-minute study checklist/i.test(line)) {
+                saveSection();
+                currentSection = null;
+                skipChecklist = true;
+                return;
+            }
+
+            if (skipChecklist) {
+                return;
+            }
+
+            if (isExcludedHeading(line)) {
+                return;
+            }
+
             if (isHeading(line)) {
                 saveSection();
 
                 currentSection = {
-                    heading: line.replace(/^[\d.]+\s*/, ""),
+                    heading: cleanHeading(line),
                     content: []
                 };
-            } else {
-                currentSection.content.push(line);
+
+                return;
             }
+
+            if (!currentSection) {
+                currentSection = {
+                    heading: "Lesson Overview",
+                    content: []
+                };
+            }
+
+            currentSection.content.push(line);
         });
 
         saveSection();
 
-        if (!sections.length) {
-            return [{
-                heading: "Lesson Content",
-                content: lines
-            }];
-        }
-
-        return sections;
+        return sections.filter(function (section) {
+            return section.content.length > 0;
+        });
     }
 
-    function createKeyPoints(text) {
-        const sentences = text
-            .replace(/\n/g, " ")
-            .split(/(?<=[.!?])\s+/)
-            .map(function (sentence) {
-                return sentence.trim();
-            })
-            .filter(function (sentence) {
-                return sentence.length > 35 && sentence.length < 300;
-            });
-
-        const keywords = [
-            "important",
-            "definition",
-            "means",
-            "refers to",
-            "example",
-            "types",
-            "function",
-            "process",
-            "purpose",
-            "consists of",
-            "is called",
-            "is known as"
+    function getTopicSections(sections) {
+        const excluded = [
+            "lesson overview",
+            "common mistakes to avoid",
+            "common mistakes",
+            "practice questions",
+            "answer key with explanations",
+            "answer key"
         ];
 
-        return sentences
-            .map(function (sentence, index) {
-                const lower = sentence.toLowerCase();
-                let score = 0;
+        return sections.filter(function (section) {
+            return !excluded.includes(section.heading.toLowerCase());
+        });
+    }
 
-                keywords.forEach(function (keyword) {
-                    if (lower.includes(keyword)) {
-                        score++;
-                    }
-                });
+    function createSummary(sections) {
+        const topics = getTopicSections(sections)
+            .map(function (section) {
+                return section.heading;
+            })
+            .filter(Boolean);
 
-                return {
-                    sentence: sentence,
-                    score: score,
-                    index: index
-                };
-            })
-            .filter(function (item) {
-                return item.score > 0;
-            })
-            .sort(function (a, b) {
-                return b.score - a.score || a.index - b.index;
-            })
-            .slice(0, 6)
-            .sort(function (a, b) {
-                return a.index - b.index;
-            })
-            .map(function (item) {
-                return item.sentence;
+        if (!topics.length) {
+            return "This reviewer organizes the important information from the uploaded lesson.";
+        }
+
+        return "This lesson explains " + topics.join(", ") +
+            ". Review the main ideas, syntax, examples, and important rules for each topic.";
+    }
+
+    function createKeyPoints(sections) {
+        const points = [];
+
+        sections.forEach(function (section) {
+            section.content.forEach(function (line) {
+                const cleaned = cleanLine(line);
+
+                if (
+                    isBullet(line) &&
+                    cleaned.length > 15 &&
+                    cleaned.length < 250 &&
+                    !isInstructionLine(cleaned)
+                ) {
+                    points.push(cleaned);
+                }
             });
+        });
+
+        return [...new Set(points)].slice(0, 15);
     }
 
     function createDefinitions(sections) {
@@ -518,10 +521,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
         sections.forEach(function (section) {
             section.content.forEach(function (line) {
-                const definition = splitDefinition(line);
+                const match = line.match(/^([^:]{2,55}):\s*(.{10,})$/);
 
-                if (definition && definition.term.length <= 65) {
-                    definitions.push(definition);
+                if (match) {
+                    definitions.push({
+                        term: match[1].trim(),
+                        meaning: match[2].trim()
+                    });
                 }
             });
         });
@@ -532,12 +538,16 @@ document.addEventListener("DOMContentLoaded", function () {
     function createReviewer(text, file, subject) {
         const sections = createReviewerSections(text);
 
+        if (!sections.length) {
+            throw new Error("No usable lesson sections were found in this file.");
+        }
+
         return {
             title: file.name.replace(/\.[^/.]+$/, ""),
             subject: subject,
             fileName: file.name,
-            summary: createSummary(text),
-            keyPoints: createKeyPoints(text),
+            summary: createSummary(sections),
+            keyPoints: createKeyPoints(sections),
             definitions: createDefinitions(sections),
             sections: sections,
             lesson: text
@@ -556,129 +566,50 @@ document.addEventListener("DOMContentLoaded", function () {
         return element;
     }
 
-    function createTable(headers, rows) {
-        const wrapper = document.createElement("div");
-        wrapper.className = "reviewer-table-wrapper";
-
-        const table = document.createElement("table");
-        table.className = "reviewer-table";
-
-        if (headers && headers.length) {
-            const thead = document.createElement("thead");
-            const headerRow = document.createElement("tr");
-
-            headers.forEach(function (header) {
-                addTextElement(headerRow, "th", header);
-            });
-
-            thead.appendChild(headerRow);
-            table.appendChild(thead);
-        }
-
-        const tbody = document.createElement("tbody");
-
-        rows.forEach(function (row) {
-            const tr = document.createElement("tr");
-
-            row.forEach(function (cell) {
-                addTextElement(tr, "td", cell);
-            });
-
-            tbody.appendChild(tr);
-        });
-
-        table.appendChild(tbody);
-        wrapper.appendChild(table);
-
-        return wrapper;
-    }
-
     function renderSectionContent(section) {
         const container = document.createElement("div");
         container.className = "reviewer-section-content";
 
-        const definitions = [];
-        const bullets = [];
-        const paragraphs = [];
-        const tableRows = [];
+        let currentList = null;
 
         section.content.forEach(function (line) {
-            if (isDefinition(line)) {
-                const definition = splitDefinition(line);
+            const text = line.trim();
 
-                if (definition) {
-                    definitions.push(definition);
-                    return;
-                }
-            }
-
-            if (isBullet(line)) {
-                bullets.push(line.replace(/^([-•●▪◦*]|\d+[.)])\s+/, ""));
+            if (!text || isInstructionLine(text)) {
                 return;
             }
 
-            if (line.includes("|")) {
-                const cells = line.split("|").map(function (cell) {
-                    return cell.trim();
-                }).filter(Boolean);
-
-                if (cells.length >= 2) {
-                    tableRows.push(cells);
-                    return;
+            if (isBullet(text)) {
+                if (!currentList) {
+                    currentList = document.createElement("ul");
+                    currentList.className = "reviewer-list";
+                    container.appendChild(currentList);
                 }
+
+                addTextElement(currentList, "li", cleanLine(text));
+                return;
             }
 
-            paragraphs.push(line);
-        });
+            currentList = null;
 
-        paragraphs.forEach(function (paragraph) {
-            addTextElement(container, "p", paragraph, "reviewer-paragraph");
-        });
-
-        if (definitions.length) {
-            addTextElement(
-                container,
-                "h4",
-                "Key Terms and Definitions",
-                "reviewer-subheading"
-            );
-
-            container.appendChild(createTable(
-                ["Term", "Definition"],
-                definitions.map(function (item) {
-                    return [item.term, item.meaning];
-                })
-            ));
-        }
-
-        if (bullets.length) {
-            const list = document.createElement("ul");
-            list.className = "reviewer-list";
-
-            bullets.forEach(function (bullet) {
-                addTextElement(list, "li", bullet);
-            });
-
-            container.appendChild(list);
-        }
-
-        if (tableRows.length) {
-            addTextElement(
-                container,
-                "h4",
-                "Organized Information",
-                "reviewer-subheading"
-            );
-
-            const firstRow = tableRows[0];
-            const remainingRows = tableRows.slice(1);
-
-            if (remainingRows.length) {
-                container.appendChild(createTable(firstRow, remainingRows));
-            } else {
-                container.appendChild(createTable(null, tableRows));
+            if (
+                /^(Easy|Medium|Hard)\s*[—-]/i.test(text) ||
+                /^Explanation:/i.test(text)
+            ) {
+                addTextElement(container, "p", text, "reviewer-paragraph");
+                return;
             }
-        }
+
+            if (
+                /^(#include|int main|int |double |float |char |bool |if\s*\(|else|switch\s*\(|case |default:|return |printf|break;|})/.test(text) ||
+                /^[{};]+$/.test(text)
+            ) {
+                addTextElement(container, "pre", text, "reviewer-code");
+                return;
+            }
+
+            addTextElement(container, "p", text, "reviewer-paragraph");
+        });
 
         return container;
     }
@@ -695,76 +626,80 @@ document.addEventListener("DOMContentLoaded", function () {
         addTextElement(header, "p", "STUDYMATE • STUDY GUIDE", "reviewer-eyebrow");
         addTextElement(header, "h2", reviewer.title, "reviewer-title");
         addTextElement(header, "p", reviewer.subject, "reviewer-subject");
-
-        const source = document.createElement("p");
-        source.className = "reviewer-source";
-        source.textContent = "Based on: " + reviewer.fileName;
-        header.appendChild(source);
+        addTextElement(header, "p", "Based on: " + reviewer.fileName, "reviewer-source");
 
         card.appendChild(header);
 
-        const summarySection = document.createElement("section");
-        summarySection.className = "reviewer-block";
+        const overview = document.createElement("section");
+        overview.className = "reviewer-block";
 
-        addTextElement(summarySection, "h3", "Lesson Overview");
-        addTextElement(
-            summarySection,
-            "p",
-            reviewer.summary,
-            "reviewer-summary"
-        );
+        addTextElement(overview, "h3", "Lesson Overview");
+        addTextElement(overview, "p", reviewer.summary, "reviewer-summary");
 
-        card.appendChild(summarySection);
+        card.appendChild(overview);
 
-        if (reviewer.keyPoints.length) {
-            const keySection = document.createElement("section");
-            keySection.className = "reviewer-block";
+        const topicSections = getTopicSections(reviewer.sections);
 
-            addTextElement(keySection, "h3", "Important Points");
+        if (topicSections.length) {
+            const topicsContainer = document.createElement("section");
+            topicsContainer.className = "reviewer-block";
 
-            const keyList = document.createElement("ul");
-            keyList.className = "reviewer-list";
+            addTextElement(topicsContainer, "h3", "Main Topics");
 
-            reviewer.keyPoints.forEach(function (point) {
-                addTextElement(keyList, "li", point);
+            topicSections.forEach(function (section) {
+                const sectionCard = document.createElement("div");
+                sectionCard.className = "reviewer-topic";
+
+                addTextElement(sectionCard, "h4", section.heading);
+                sectionCard.appendChild(renderSectionContent(section));
+
+                topicsContainer.appendChild(sectionCard);
             });
 
-            keySection.appendChild(keyList);
-            card.appendChild(keySection);
+            card.appendChild(topicsContainer);
         }
 
-        if (reviewer.definitions.length) {
-            const termSection = document.createElement("section");
-            termSection.className = "reviewer-block";
-
-            addTextElement(termSection, "h3", "Key Terms and Definitions");
-
-            termSection.appendChild(createTable(
-                ["Term", "Definition"],
-                reviewer.definitions.map(function (item) {
-                    return [item.term, item.meaning];
-                })
-            ));
-
-            card.appendChild(termSection);
-        }
-
-        const lessonSection = document.createElement("section");
-        lessonSection.className = "reviewer-block";
-
-        addTextElement(lessonSection, "h3", "Lesson Discussion");
-
-        reviewer.sections.forEach(function (section) {
-            const sectionCard = document.createElement("div");
-            sectionCard.className = "reviewer-topic";
-
-            addTextElement(sectionCard, "h4", section.heading);
-            sectionCard.appendChild(renderSectionContent(section));
-
-            lessonSection.appendChild(sectionCard);
+        const mistakesSection = reviewer.sections.find(function (section) {
+            return /common mistakes/i.test(section.heading);
         });
 
-        card.appendChild(lessonSection);
+        if (mistakesSection) {
+            const mistakes = document.createElement("section");
+            mistakes.className = "reviewer-block";
+
+            addTextElement(mistakes, "h3", "Common Mistakes to Avoid");
+            mistakes.appendChild(renderSectionContent(mistakesSection));
+
+            card.appendChild(mistakes);
+        }
+
+        const practiceSection = reviewer.sections.find(function (section) {
+            return /practice questions/i.test(section.heading);
+        });
+
+        if (practiceSection) {
+            const practice = document.createElement("section");
+            practice.className = "reviewer-block";
+
+            addTextElement(practice, "h3", "Practice Questions");
+            practice.appendChild(renderSectionContent(practiceSection));
+
+            card.appendChild(practice);
+        }
+
+        const answerSection = reviewer.sections.find(function (section) {
+            return /answer key/i.test(section.heading);
+        });
+
+        if (answerSection) {
+            const answers = document.createElement("section");
+            answers.className = "reviewer-block";
+
+            addTextElement(answers, "h3", "Answer Key with Explanations");
+            answers.appendChild(renderSectionContent(answerSection));
+
+            card.appendChild(answers);
+        }
 
         const downloadButton = document.createElement("button");
         downloadButton.type = "button";
@@ -807,210 +742,79 @@ document.addEventListener("DOMContentLoaded", function () {
 
             pdf.setFont("helvetica", "bold");
             pdf.setFontSize(size);
-            pdf.text(text, margin, y);
 
-            y += size * 0.65 + 5;
-        }
+            const lines = pdf.splitTextToSize(text, maxWidth);
 
-        function addParagraph(text, size = 10) {
-            pdf.setFont("helvetica", "normal");
-            pdf.setFontSize(size);
-
-            const paragraphs = String(text).split("\n");
-
-            paragraphs.forEach(function (paragraph) {
-                const lines = pdf.splitTextToSize(paragraph, maxWidth);
-
-                lines.forEach(function (line) {
-                    checkPage(6);
-                    pdf.text(line, margin, y);
-                    y += 5;
-                });
-
-                y += 2;
+            lines.forEach(function (line) {
+                checkPage(10);
+                pdf.text(line, margin, y);
+                y += 7;
             });
 
             y += 3;
         }
 
-        function addTable(headers, rows) {
-            const columns = headers.length;
-            const columnWidth = maxWidth / columns;
-            const padding = 3;
+        function addParagraph(text, size) {
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(size || 10);
 
-            function drawRow(row, isHeader) {
-                const wrappedCells = row.map(function (cell) {
-                    return pdf.splitTextToSize(
-                        String(cell),
-                        columnWidth - padding * 2
-                    );
-                });
+            const lines = pdf.splitTextToSize(String(text), maxWidth);
 
-                const maxLines = Math.max.apply(
-                    null,
-                    wrappedCells.map(function (lines) {
-                        return lines.length;
-                    })
-                );
-
-                const rowHeight = Math.max(
-                    9,
-                    maxLines * 4.5 + padding * 2
-                );
-
-                checkPage(rowHeight);
-
-                let x = margin;
-
-                for (let i = 0; i < columns; i++) {
-                    if (isHeader) {
-                        pdf.setFillColor(108, 92, 231);
-                        pdf.setTextColor(255, 255, 255);
-                    } else {
-                        pdf.setFillColor(246, 245, 255);
-                        pdf.setTextColor(45, 45, 55);
-                    }
-
-                    pdf.rect(x, y, columnWidth, rowHeight, "FD");
-
-                    pdf.setFont("helvetica", isHeader ? "bold" : "normal");
-                    pdf.setFontSize(9);
-
-                    wrappedCells[i].forEach(function (line, lineIndex) {
-                        pdf.text(
-                            line,
-                            x + padding,
-                            y + padding + 3 + lineIndex * 4.5
-                        );
-                    });
-
-                    x += columnWidth;
-                }
-
-                y += rowHeight;
-            }
-
-            drawRow(headers, true);
-
-            rows.forEach(function (row) {
-                drawRow(row, false);
+            lines.forEach(function (line) {
+                checkPage(6);
+                pdf.text(line, margin, y);
+                y += 5;
             });
 
-            y += 7;
+            y += 2;
+        }
+
+        function addSection(section) {
+            addHeading(section.heading, 12);
+
+            section.content.forEach(function (line) {
+                if (!isInstructionLine(line)) {
+                    addParagraph(line, 9);
+                }
+            });
         }
 
         pdf.setTextColor(45, 45, 55);
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(10);
-        pdf.text("STUDYMATE • STUDY GUIDE", margin, y);
-        y += 12;
 
-        pdf.setFontSize(20);
-
-        const titleLines = pdf.splitTextToSize(reviewer.title, maxWidth);
-
-        titleLines.forEach(function (line) {
-            checkPage(10);
-            pdf.text(line, margin, y);
-            y += 9;
-        });
-
-        y += 2;
-
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(10);
+        addHeading("STUDYMATE • STUDY GUIDE", 11);
+        addHeading(reviewer.title, 19);
 
         addParagraph("Subject: " + reviewer.subject);
         addParagraph("Source: " + reviewer.fileName);
-
-        pdf.setDrawColor(220, 218, 240);
-        pdf.line(margin, y, pageWidth - margin, y);
-        y += 10;
-
-        addHeading("LESSON OVERVIEW", 14);
         addParagraph(reviewer.summary);
 
-        if (reviewer.keyPoints.length) {
-            addHeading("IMPORTANT POINTS", 14);
+        addHeading("MAIN TOPICS", 14);
 
-            reviewer.keyPoints.forEach(function (point, index) {
-                addParagraph((index + 1) + ". " + point);
-            });
-        }
+        getTopicSections(reviewer.sections).forEach(addSection);
 
-        if (reviewer.definitions.length) {
-            addHeading("KEY TERMS AND DEFINITIONS", 14);
-
-            addTable(
-                ["Term", "Definition"],
-                reviewer.definitions.map(function (item) {
-                    return [item.term, item.meaning];
-                })
-            );
-        }
-
-        addHeading("LESSON DISCUSSION", 14);
-
-        reviewer.sections.forEach(function (section) {
-            addHeading(section.heading, 12);
-
-            const definitions = [];
-            const bullets = [];
-            const paragraphs = [];
-            const tableRows = [];
-
-            section.content.forEach(function (line) {
-                if (isDefinition(line)) {
-                    const definition = splitDefinition(line);
-
-                    if (definition) {
-                        definitions.push(definition);
-                        return;
-                    }
-                }
-
-                if (isBullet(line)) {
-                    bullets.push(line.replace(/^([-•●▪◦*]|\d+[.)])\s+/, ""));
-                    return;
-                }
-
-                if (line.includes("|")) {
-                    const cells = line.split("|").map(function (cell) {
-                        return cell.trim();
-                    }).filter(Boolean);
-
-                    if (cells.length >= 2) {
-                        tableRows.push(cells);
-                        return;
-                    }
-                }
-
-                paragraphs.push(line);
-            });
-
-            paragraphs.forEach(function (paragraph) {
-                addParagraph(paragraph);
-            });
-
-            if (definitions.length) {
-                addHeading("Key Terms and Definitions", 10);
-
-                addTable(
-                    ["Term", "Definition"],
-                    definitions.map(function (item) {
-                        return [item.term, item.meaning];
-                    })
-                );
-            }
-
-            bullets.forEach(function (bullet, index) {
-                addParagraph((index + 1) + ". " + bullet);
-            });
-
-            if (tableRows.length > 1) {
-                addTable(tableRows[0], tableRows.slice(1));
-            }
+        const mistakes = reviewer.sections.find(function (section) {
+            return /common mistakes/i.test(section.heading);
         });
+
+        if (mistakes) {
+            addSection(mistakes);
+        }
+
+        const practice = reviewer.sections.find(function (section) {
+            return /practice questions/i.test(section.heading);
+        });
+
+        if (practice) {
+            addSection(practice);
+        }
+
+        const answers = reviewer.sections.find(function (section) {
+            return /answer key/i.test(section.heading);
+        });
+
+        if (answers) {
+            addSection(answers);
+        }
 
         const pageCount = pdf.internal.getNumberOfPages();
 
@@ -1029,7 +833,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const safeName = reviewer.title.replace(/[^a-z0-9-_]/gi, "_");
-
         pdf.save(safeName + "_StudyMate_Reviewer.pdf");
     }
 
@@ -1090,9 +893,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 subjectSelect.value
             );
 
-            // Save reviewer for Flashcards and Quiz
             saveReviewer(generatedReviewer, selectedFile.id);
-
             displayReviewer(generatedReviewer);
 
         } catch (error) {
@@ -1113,5 +914,4 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     renderSubjects();
-
 });
