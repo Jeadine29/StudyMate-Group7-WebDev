@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -8,13 +7,14 @@ const rateLimit = require("express-rate-limit");
 const { GoogleGenAI } = require("@google/genai");
 
 const app = express();
+app.set("trust proxy", 1);
 
 const PORT = process.env.PORT || 3000;
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || "")
     .split(",")
-    .map(origin => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
 if (!process.env.GEMINI_API_KEY) {
@@ -28,15 +28,22 @@ const ai = new GoogleGenAI({
 
 app.use(helmet());
 
-app.use(cors({
-    origin: function (origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
+app.use(
+    cors({
+        origin(origin, callback) {
+            if (!origin) {
+                return callback(null, true);
+            }
 
-        return callback(new Error("Origin not allowed."));
-    }
-}));
+            const cleanOrigin = origin.replace(/\/+$/, "");
+            if (allowedOrigins.length === 0 || allowedOrigins.includes(cleanOrigin)) {
+                return callback(null, true);
+            }
+
+            return callback(new Error("Origin not allowed."));
+        }
+    })
+);
 
 app.use(express.json({ limit: "1mb" }));
 
@@ -53,9 +60,7 @@ const reviewerLimiter = rateLimit({
 const reviewerSchema = {
     type: "OBJECT",
     properties: {
-        lessonOverview: {
-            type: "STRING"
-        },
+        lessonOverview: { type: "STRING" },
         learningObjectives: {
             type: "ARRAY",
             items: { type: "STRING" }
@@ -120,11 +125,7 @@ const reviewerSchema = {
                     explanation: { type: "STRING" }
                 },
                 required: ["question", "answer", "explanation"],
-                propertyOrdering: [
-                    "question",
-                    "answer",
-                    "explanation"
-                ]
+                propertyOrdering: ["question", "answer", "explanation"]
             }
         }
     },
@@ -155,29 +156,23 @@ app.get("/health", (req, res) => {
     });
 });
 
-app.post(
-    "/api/reviewer",
-    reviewerLimiter,
-    async (req, res) => {
-        try {
-            const { lessonText, subject, fileName } = req.body;
+app.post("/api/reviewer", reviewerLimiter, async (req, res) => {
+    try {
+        const { lessonText, subject, fileName } = req.body;
 
-            if (
-                typeof lessonText !== "string" ||
-                lessonText.trim().length < 80
-            ) {
-                return res.status(400).json({
-                    error: "The uploaded lesson does not contain enough readable text."
-                });
-            }
+        if (typeof lessonText !== "string" || lessonText.trim().length < 80) {
+            return res.status(400).json({
+                error: "The uploaded lesson does not contain enough readable text."
+            });
+        }
 
-            if (lessonText.length > 30000) {
-                return res.status(413).json({
-                    error: "This lesson is too long. Please divide it into smaller materials."
-                });
-            }
+        if (lessonText.length > 30000) {
+            return res.status(413).json({
+                error: "This lesson is too long. Please divide it into smaller materials."
+            });
+        }
 
-            const prompt = `
+        const prompt = `
 You are StudyMate, an educational AI assistant.
 
 Your task is to transform the supplied learning material
@@ -230,46 +225,51 @@ UPLOADED LESSON:
 ${lessonText}
 `;
 
-            const response = await ai.models.generateContent({
-                model: MODEL,
-                contents: prompt,
-                config: {
-                    temperature: 0.3,
-                    maxOutputTokens: 8000,
-                    responseMimeType: "application/json",
-                    responseSchema: reviewerSchema
-                }
-            });
-
-            if (!response.text) {
-                throw new Error("The AI returned an empty response.");
+        const response = await ai.models.generateContent({
+            model: MODEL,
+            contents: prompt,
+            config: {
+                temperature: 0.3,
+                maxOutputTokens: 8000,
+                responseMimeType: "application/json",
+                responseSchema: reviewerSchema
             }
+        });
 
-            const reviewer = JSON.parse(response.text);
-
-            if (
-                !reviewer.lessonOverview ||
-                !Array.isArray(reviewer.mainTopics) ||
-                !reviewer.mainTopics.length
-            ) {
-                throw new Error("The AI returned incomplete reviewer content.");
-            }
-
-            res.json({
-                success: true,
-                model: MODEL,
-                reviewer
-            });
-
-        } catch (error) {
-            console.error("Gemini reviewer error:", error.message);
-
-            res.status(500).json({
-                error: "Unable to generate the reviewer. Please try again later."
-            });
+        if (!response.text) {
+            throw new Error("The AI returned an empty response.");
         }
+
+        const reviewer = JSON.parse(response.text);
+
+        if (
+            !reviewer.lessonOverview ||
+            !Array.isArray(reviewer.mainTopics) ||
+            !reviewer.mainTopics.length
+        ) {
+            throw new Error("The AI returned incomplete reviewer content.");
+        }
+
+        return res.json({
+            success: true,
+            model: MODEL,
+            reviewer
+        });
+    } catch (error) {
+        console.error("Gemini reviewer error:", error.message);
+
+        return res.status(500).json({
+            error: "Unable to generate the reviewer. Please try again later."
+        });
     }
-);
+});
+
+app.use((err, req, res, next) => {
+    if (err && err.message === "Origin not allowed.") {
+        return res.status(403).json({ error: "Origin not allowed by CORS." });
+    }
+    return next(err);
+});
 
 app.listen(PORT, "0.0.0.0", () => {
     console.log(`StudyMate AI server running on port ${PORT}`);
