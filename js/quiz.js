@@ -29,16 +29,15 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    const API_BASE_URL = "https://studymate-group7-webdev.onrender.com";
     const reviewerStorageKey =
         "studyMateReviewer_" + currentUser.email.toLowerCase();
-
     const MAX_ATTEMPTS = 3;
 
     let availableMaterials = [];
     let currentQuiz = [];
     let userAnswers = {};
     let currentQuestion = 0;
-    let quizSubmitted = false;
     let selectedReviewer = null;
     let currentAttemptNumber = 0;
 
@@ -52,42 +51,107 @@ document.addEventListener("DOMContentLoaded", function () {
             const saved = JSON.parse(
                 localStorage.getItem(reviewerStorageKey) || "[]"
             );
-
             return Array.isArray(saved) ? saved : [];
         } catch (error) {
-            console.error("Unable to read saved reviewers:", error);
             return [];
         }
     }
 
     function getQuizResults() {
-        const results = STUDYMATE.getUserData(
-            "studyMateQuizResults",
-            []
-        );
-
+        const results = STUDYMATE.getUserData("studyMateQuizResults", []);
         return Array.isArray(results) ? results : [];
     }
 
     function getAttemptCount(reviewer) {
         if (!reviewer || !reviewer.fileId) return 0;
-
         const materialId = String(reviewer.fileId);
-
         return getQuizResults().filter(function (result) {
             return String(result.fileId || "") === materialId;
         }).length;
     }
 
+    function buildLessonText(reviewer, file) {
+        if (file && typeof file.text === "string" && file.text.trim().length >= 80) {
+            return file.text.trim();
+        }
+        if (file && typeof file.content === "string" && file.content.trim().length >= 80) {
+            return file.content.trim();
+        }
+        if (reviewer && typeof reviewer.lessonText === "string" && reviewer.lessonText.trim().length >= 80) {
+            return reviewer.lessonText.trim();
+        }
+
+        const parts = [];
+        if (reviewer?.lessonOverview) parts.push(reviewer.lessonOverview);
+        if (reviewer?.summary) parts.push(reviewer.summary);
+
+        if (Array.isArray(reviewer?.mainTopics)) {
+            reviewer.mainTopics.forEach(function (topic) {
+                if (topic?.heading) parts.push(topic.heading);
+                if (topic?.explanation) parts.push(topic.explanation);
+                if (Array.isArray(topic?.keyIdeas)) parts.push(topic.keyIdeas.join(". "));
+                if (topic?.example) parts.push(topic.example);
+            });
+        }
+
+        if (Array.isArray(reviewer?.keyTerms)) {
+            reviewer.keyTerms.forEach(function (item) {
+                if (item?.term && item?.definition) {
+                    parts.push(item.term + ": " + item.definition);
+                }
+            });
+        }
+
+        return parts.join("\n\n").trim();
+    }
+
+    async function fetchAIQuiz(lessonText, subject, fileName) {
+        const response = await fetch(API_BASE_URL + "/api/quiz", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                lessonText: lessonText,
+                subject: subject || "General",
+                fileName: fileName || "Untitled Material",
+                count: 6
+            })
+        });
+
+        const data = await response.json().catch(function () {
+            return {};
+        });
+
+        if (!response.ok || !data.success || !Array.isArray(data.questions)) {
+            throw new Error(data.error || "Unable to generate quiz.");
+        }
+
+        return data.questions
+            .map(function (q) {
+                const options = Array.isArray(q.options)
+                    ? q.options.map(function (opt) {
+                        return String(opt || "").trim();
+                    }).filter(Boolean)
+                    : [];
+
+                return {
+                    question: String(q.question || "").trim(),
+                    options: options,
+                    answer: String(q.correctAnswer || "").trim(),
+                    explanation: String(q.explanation || "").trim()
+                };
+            })
+            .filter(function (q) {
+                return q.question && q.options.length >= 2 && q.answer;
+            });
+    }
+
     function saveQuizResult(correctCount, totalQuestions, percentage) {
         try {
-            if (!selectedReviewer || !selectedReviewer.fileId) {
-                console.error("No selected material was found.");
-                return false;
-            }
+            if (!selectedReviewer || !selectedReviewer.fileId) return false;
 
             const results = getQuizResults();
-
             const result = {
                 id: "quiz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
                 fileId: String(selectedReviewer.fileId),
@@ -101,7 +165,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 questions: currentQuiz.map(function (question, index) {
                     return {
                         question: question.question,
-                        userAnswer: userAnswers[index],
+                        userAnswer: userAnswers[index] || "",
                         correctAnswer: question.answer,
                         isCorrect: userAnswers[index] === question.answer,
                         explanation: question.explanation
@@ -110,20 +174,8 @@ document.addEventListener("DOMContentLoaded", function () {
             };
 
             results.push(result);
-
             STUDYMATE.saveUserData("studyMateQuizResults", results);
-
-            const savedResults = getQuizResults();
-
-            const saved = savedResults.some(function (item) {
-                return item.id === result.id;
-            });
-
-            if (!saved) {
-                console.error("Quiz result was not found after saving.");
-            }
-
-            return saved;
+            return true;
         } catch (error) {
             console.error("Unable to save quiz result:", error);
             return false;
@@ -139,16 +191,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 '"': "&quot;",
                 "'": "&#039;"
             };
-
             return entities[character];
         });
-    }
-
-    function cleanText(value) {
-        return String(value ?? "")
-            .replace(/^([-•●▪◦*]|\d+[.)])\s*/, "")
-            .replace(/\s+/g, " ")
-            .trim();
     }
 
     function renderEmptyState(title, message, showUpload) {
@@ -172,18 +216,19 @@ document.addEventListener("DOMContentLoaded", function () {
         const files = getUploadedFiles();
         const reviewers = getSavedReviewers();
 
-        availableMaterials = files.map(function (file) {
-            const reviewer = reviewers.find(function (item) {
-                return String(item.fileId) === String(file.id);
+        availableMaterials = files
+            .map(function (file) {
+                const reviewer = reviewers.find(function (item) {
+                    return String(item.fileId) === String(file.id);
+                });
+                return {
+                    file: file,
+                    reviewer: reviewer || null
+                };
+            })
+            .filter(function (item) {
+                return item.reviewer !== null;
             });
-
-            return {
-                file: file,
-                reviewer: reviewer || null
-            };
-        }).filter(function (item) {
-            return item.reviewer !== null;
-        });
 
         if (!files.length) {
             renderEmptyState(
@@ -197,7 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!availableMaterials.length) {
             renderEmptyState(
                 "No generated reviewers yet",
-                "Generate and save a Reviewer first. Your Quiz will use the saved Reviewer content.",
+                "Generate and save a Reviewer first. Your Quiz will use your lesson content.",
                 false
             );
             return;
@@ -207,146 +252,56 @@ document.addEventListener("DOMContentLoaded", function () {
         quizAvailable.hidden = false;
         quizPreview.hidden = true;
 
-        const sectionDescription = quizAvailable.querySelector(
-            ".section-heading p"
-        );
+        quizMaterials.innerHTML = availableMaterials
+            .map(function (item, index) {
+                const file = item.file;
+                const reviewer = item.reviewer;
+                const attempts = getAttemptCount({ fileId: file.id });
+                const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
 
-        if (sectionDescription) {
-            sectionDescription.textContent =
-                "Choose a material with a generated Reviewer to start your quiz.";
-        }
-
-        quizMaterials.innerHTML = availableMaterials.map(function (item, index) {
-            const file = item.file;
-            const reviewer = item.reviewer;
-
-            const attempts = getAttemptCount({
-                fileId: file.id
-            });
-
-            const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
-
-            return `
-                <article class="material-card">
-                    <div class="material-icon">📘</div>
-
-                    <div class="material-info">
-                        <h3>${escapeHTML(reviewer.title || file.name || "Untitled Material")}</h3>
-                        <p>${escapeHTML(reviewer.subject || file.subject || "Uncategorized")}</p>
-                        <small>Reviewer Generated</small>
-                        <small>
-                            ${attempts}/${MAX_ATTEMPTS} attempts used
-                            · ${remaining} remaining
-                        </small>
-                    </div>
-
-                    <button
-                        type="button"
-                        class="button"
-                        data-preview-material="${index}"
-                    >
-                        View Reviewer
-                    </button>
-                </article>
-            `;
-        }).join("");
+                return `
+                    <article class="material-card">
+                        <div class="material-icon">📘</div>
+                        <div class="material-info">
+                            <h3>${escapeHTML(reviewer.title || file.name || "Untitled Material")}</h3>
+                            <p>${escapeHTML(reviewer.subject || file.subject || "Uncategorized")}</p>
+                            <small>Reviewer Generated</small>
+                            <small>${attempts}/${MAX_ATTEMPTS} attempts used · ${remaining} remaining</small>
+                        </div>
+                        <button
+                            type="button"
+                            class="button"
+                            data-preview-material="${index}"
+                        >
+                            Prepare Quiz
+                        </button>
+                    </article>
+                `;
+            })
+            .join("");
     }
 
-    function addTextElement(parent, tag, text, className) {
-        const element = document.createElement(tag);
-        element.textContent = text;
-
-        if (className) {
-            element.className = className;
-        }
-
-        parent.appendChild(element);
-        return element;
-    }
-
-    function addActionButtons(parent, buttons) {
-        const wrapper = document.createElement("div");
-        wrapper.className = "quiz-action-buttons";
-
-        buttons.forEach(function (button) {
-            wrapper.appendChild(button);
-        });
-
-        parent.appendChild(wrapper);
-    }
-
-    function createBackButton() {
-        const button = document.createElement("a");
-        button.href = "reviewer.html";
-        button.className = "button button-outline";
-        button.textContent = "Back to Reviewer";
-        return button;
-    }
-
-    function createResultsButton() {
-        const button = document.createElement("a");
-        button.href = "results.html";
-        button.className = "button button-outline";
-        button.textContent = "View My Results";
-        return button;
-    }
-
-    function displayReviewerPreview(reviewer) {
+    function displayMaterialSummary(reviewer, file) {
         previewContent.innerHTML = "";
 
-        addTextElement(
-            previewContent,
-            "h3",
-            "Lesson Overview",
-            "quiz-preview-heading"
-        );
+        const heading = document.createElement("h3");
+        heading.textContent = "Lesson Overview";
+        previewContent.appendChild(heading);
 
-        addTextElement(
-            previewContent,
-            "p",
-            reviewer.summary || "No lesson overview available.",
-            "quiz-preview-summary"
-        );
-
-        const sections = Array.isArray(reviewer.sections)
-            ? reviewer.sections
-            : [];
-
-        sections.forEach(function (section) {
-            const sectionCard = document.createElement("section");
-            sectionCard.className = "quiz-reviewer-section";
-
-            addTextElement(
-                sectionCard,
-                "h3",
-                section.heading || "Lesson Topic"
-            );
-
-            const content = Array.isArray(section.content)
-                ? section.content
-                : [];
-
-            content.forEach(function (line) {
-                const cleaned = cleanText(line);
-
-                if (cleaned) {
-                    addTextElement(sectionCard, "p", cleaned);
-                }
-            });
-
-            previewContent.appendChild(sectionCard);
-        });
+        const overview = document.createElement("p");
+        overview.textContent =
+            reviewer.lessonOverview ||
+            reviewer.summary ||
+            "Ready to generate a quiz based strictly on this uploaded lesson.";
+        previewContent.appendChild(overview);
 
         const attempts = getAttemptCount(reviewer);
         const remaining = Math.max(0, MAX_ATTEMPTS - attempts);
 
-        addTextElement(
-            previewContent,
-            "p",
-            attempts + " of " + MAX_ATTEMPTS +
-                " attempts used. " + remaining + " remaining.",
-            "quiz-status"
-        );
+        const attemptText = document.createElement("p");
+        attemptText.textContent =
+            attempts + " of " + MAX_ATTEMPTS + " attempts used. " + remaining + " remaining.";
+        previewContent.appendChild(attemptText);
 
         const startButton = document.createElement("button");
         startButton.type = "button";
@@ -357,24 +312,172 @@ document.addEventListener("DOMContentLoaded", function () {
             startButton.disabled = true;
         } else {
             startButton.textContent =
-                "Start Quiz (Attempt " + (attempts + 1) +
-                " of " + MAX_ATTEMPTS + ")";
-
+                "Start Quiz (Attempt " + (attempts + 1) + " of " + MAX_ATTEMPTS + ")";
             startButton.addEventListener("click", function () {
-                startQuiz(reviewer);
+                startQuiz(reviewer, file);
             });
         }
 
-        addActionButtons(previewContent, [
-            startButton,
-            createBackButton(),
-            createResultsButton()
-        ]);
+        previewContent.appendChild(startButton);
+    }
+
+    async function startQuiz(reviewer, file) {
+        const attempts = getAttemptCount(reviewer);
+        if (attempts >= MAX_ATTEMPTS) return;
+
+        currentAttemptNumber = attempts + 1;
+        const lessonText = buildLessonText(reviewer, file);
+
+        if (!lessonText || lessonText.trim().length < 80) {
+            previewContent.innerHTML =
+                "<p>This material does not have enough lesson text to generate a quiz.</p>";
+            return;
+        }
+
+        previewContent.innerHTML =
+            "<p>Generating lesson-grounded quiz questions...</p>";
+
+        try {
+            currentQuiz = await fetchAIQuiz(
+                lessonText,
+                selectedReviewer.subject,
+                selectedReviewer.title
+            );
+
+            if (!currentQuiz.length) {
+                previewContent.innerHTML =
+                    "<p>No quiz questions could be generated from this lesson.</p>";
+                return;
+            }
+
+            userAnswers = {};
+            currentQuestion = 0;
+            renderQuestion();
+        } catch (error) {
+            previewContent.innerHTML =
+                "<p>" + escapeHTML(error.message || "Unable to generate quiz.") + "</p>";
+        }
+    }
+
+    function renderQuestion() {
+        const q = currentQuiz[currentQuestion];
+        if (!q) return;
+
+        const selectedOption = userAnswers[currentQuestion] || "";
+
+        previewContent.innerHTML = `
+            <p><strong>Question ${currentQuestion + 1} of ${currentQuiz.length}</strong></p>
+            <h3>${escapeHTML(q.question)}</h3>
+            <div class="quiz-options">
+                ${q.options
+                    .map(function (opt) {
+                        const checked = selectedOption === opt ? "checked" : "";
+                        return `
+                            <label class="quiz-option-item">
+                                <input
+                                    type="radio"
+                                    name="quizOption"
+                                    value="${escapeHTML(opt)}"
+                                    ${checked}
+                                >
+                                <span>${escapeHTML(opt)}</span>
+                            </label>
+                        `;
+                    })
+                    .join("")}
+            </div>
+            <div class="quiz-action-buttons">
+                <button type="button" id="prevQuestionBtn" class="button button-outline" ${
+                    currentQuestion === 0 ? "disabled" : ""
+                }>Previous</button>
+                ${
+                    currentQuestion < currentQuiz.length - 1
+                        ? '<button type="button" id="nextQuestionBtn" class="button">Next</button>'
+                        : '<button type="button" id="submitQuizBtn" class="button">Submit Quiz</button>'
+                }
+            </div>
+        `;
+
+        previewContent.querySelectorAll('input[name="quizOption"]').forEach(function (input) {
+            input.addEventListener("change", function () {
+                userAnswers[currentQuestion] = input.value;
+            });
+        });
+
+        const prevBtn = previewContent.querySelector("#prevQuestionBtn");
+        if (prevBtn) {
+            prevBtn.addEventListener("click", function () {
+                if (currentQuestion > 0) {
+                    currentQuestion--;
+                    renderQuestion();
+                }
+            });
+        }
+
+        const nextBtn = previewContent.querySelector("#nextQuestionBtn");
+        if (nextBtn) {
+            nextBtn.addEventListener("click", function () {
+                if (currentQuestion < currentQuiz.length - 1) {
+                    currentQuestion++;
+                    renderQuestion();
+                }
+            });
+        }
+
+        const submitBtn = previewContent.querySelector("#submitQuizBtn");
+        if (submitBtn) {
+            submitBtn.addEventListener("click", finishQuiz);
+        }
+    }
+
+    function finishQuiz() {
+        let correctCount = 0;
+
+        currentQuiz.forEach(function (q, index) {
+            if (userAnswers[index] === q.answer) {
+                correctCount++;
+            }
+        });
+
+        const totalQuestions = currentQuiz.length;
+        const percentage = totalQuestions
+            ? Math.round((correctCount / totalQuestions) * 100)
+            : 0;
+
+        saveQuizResult(correctCount, totalQuestions, percentage);
+
+        previewContent.innerHTML = `
+            <h3>Quiz Score: ${correctCount} / ${totalQuestions} (${percentage}%)</h3>
+            <div>
+                ${currentQuiz
+                    .map(function (q, index) {
+                        const chosen = userAnswers[index] || "No answer";
+                        const isRight = chosen === q.answer;
+                        return `
+                            <div class="quiz-review-item">
+                                <p><strong>${index + 1}. ${escapeHTML(q.question)}</strong></p>
+                                <p>Your Answer: ${escapeHTML(chosen)} ${isRight ? "✓" : "✗"}</p>
+                                <p>Correct Answer: ${escapeHTML(q.answer)}</p>
+                                <p><small>${escapeHTML(q.explanation)}</small></p>
+                            </div>
+                        `;
+                    })
+                    .join("")}
+            </div>
+            <div class="quiz-action-buttons">
+                <a href="results.html" class="button">View My Results</a>
+                <button type="button" id="backToListBtn" class="button button-outline">Back to Materials</button>
+            </div>
+        `;
+
+        const backBtn = previewContent.querySelector("#backToListBtn");
+        if (backBtn) {
+            backBtn.addEventListener("click", renderMaterials);
+        }
     }
 
     function showMaterial(index) {
         const item = availableMaterials[index];
-
         if (!item || !item.reviewer) return;
 
         selectedReviewer = {
@@ -384,578 +487,25 @@ document.addEventListener("DOMContentLoaded", function () {
             subject: item.reviewer.subject || item.file.subject || "Uncategorized"
         };
 
-        if (previewName) {
-            previewName.textContent = selectedReviewer.title;
-        }
-
-        if (previewStatus) {
-            previewStatus.textContent = "Subject: " + selectedReviewer.subject;
-        }
+        if (previewName) previewName.textContent = selectedReviewer.title;
+        if (previewStatus) previewStatus.textContent = "Subject: " + selectedReviewer.subject;
 
         quizEmpty.hidden = true;
         quizAvailable.hidden = true;
         quizPreview.hidden = false;
 
-        displayReviewerPreview(selectedReviewer);
-
-        quizPreview.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    }
-
-    function addFact(facts, question, answer, explanation) {
-        question = cleanText(question);
-        answer = cleanText(answer);
-
-        if (
-            !question ||
-            !answer ||
-            question.length < 8 ||
-            answer.length < 10 ||
-            answer.length > 450
-        ) {
-            return;
-        }
-
-        const duplicate = facts.some(function (fact) {
-            return (
-                fact.answer.toLowerCase() === answer.toLowerCase() ||
-                fact.question.toLowerCase() === question.toLowerCase()
-            );
-        });
-
-        if (duplicate) return;
-
-        facts.push({
-            question: question,
-            answer: answer,
-            explanation: explanation || answer
-        });
-    }
-
-    function extractFacts(reviewer) {
-        const facts = [];
-
-        if (Array.isArray(reviewer.definitions)) {
-            reviewer.definitions.forEach(function (definition) {
-                if (!definition.term || !definition.meaning) return;
-
-                addFact(
-                    facts,
-                    "What does " + definition.term + " mean?",
-                    definition.meaning,
-                    definition.term + ": " + definition.meaning
-                );
-            });
-        }
-
-        const sections = Array.isArray(reviewer.sections)
-            ? reviewer.sections
-            : [];
-
-        const excludedHeadings = [
-            "lesson overview",
-            "common mistakes",
-            "common mistakes to avoid",
-            "practice questions",
-            "answer key",
-            "answer key with explanations",
-            "last-minute study checklist"
-        ];
-
-        sections.forEach(function (section) {
-            const heading = section.heading || "this topic";
-
-            if (
-                excludedHeadings.includes(heading.toLowerCase().trim())
-            ) {
-                return;
-            }
-
-            const content = Array.isArray(section.content)
-                ? section.content
-                : [];
-
-            content.forEach(function (line) {
-                const text = cleanText(line);
-
-                if (
-                    !text ||
-                    text.length < 25 ||
-                    text.length > 350 ||
-                    /^(#include|printf|scanf|return |int main|if\s*\(|else|switch\s*\(|case |break;)/i.test(text) ||
-                    /^how to use|^how to study|^instructions?:|^study tips?:/i.test(text)
-                ) {
-                    return;
-                }
-
-                const definitionMatch = text.match(
-                    /^(.{2,65}?)\s+(is|are|means|refers to|refers)\s+(.{10,})[.!]?$/
-                );
-
-                if (definitionMatch) {
-                    const term = definitionMatch[1].trim();
-                    const answer = text.replace(/[.!?]+$/, "");
-
-                    addFact(
-                        facts,
-                        "What is " + term + "?",
-                        answer,
-                        answer
-                    );
-
-                    return;
-                }
-
-                if (/^[-•●▪◦*]\s+/.test(String(line).trim())) {
-                    addFact(
-                        facts,
-                        "Which statement is correct about " + heading + "?",
-                        text,
-                        text
-                    );
-                }
-            });
-        });
-
-        if (Array.isArray(reviewer.keyPoints)) {
-            reviewer.keyPoints.forEach(function (point) {
-                const text = cleanText(point);
-
-                if (
-                    text.length >= 25 &&
-                    text.length <= 350 &&
-                    !/^how to use|^how to study|^instructions?:/i.test(text)
-                ) {
-                    addFact(
-                        facts,
-                        "Which statement correctly describes the lesson?",
-                        text,
-                        text
-                    );
-                }
-            });
-        }
-
-        return facts.slice(0, 30);
-    }
-
-    function shuffleArray(array) {
-        const result = [...array];
-
-        for (let i = result.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [result[i], result[j]] = [result[j], result[i]];
-        }
-
-        return result;
-    }
-
-    function createQuizQuestions(reviewer) {
-        const facts = extractFacts(reviewer);
-
-        if (facts.length < 2) {
-            return [];
-        }
-
-        return facts.map(function (fact, index) {
-            const otherAnswers = facts
-                .filter(function (otherFact, otherIndex) {
-                    return (
-                        otherIndex !== index &&
-                        otherFact.answer.toLowerCase() !== fact.answer.toLowerCase()
-                    );
-                })
-                .map(function (otherFact) {
-                    return otherFact.answer;
-                });
-
-            const distractors = shuffleArray(otherAnswers).slice(0, 3);
-
-            const options = shuffleArray([
-                fact.answer,
-                ...distractors
-            ]);
-
-            return {
-                question: fact.question,
-                answer: fact.answer,
-                explanation: fact.explanation,
-                options: options
-            };
-        }).slice(0, 30);
-    }
-
-    function startQuiz(reviewer) {
-        selectedReviewer = reviewer;
-
-        const attempts = getAttemptCount(reviewer);
-
-        if (attempts >= MAX_ATTEMPTS) {
-            alert("You have already completed all 3 attempts for this material.");
-            displayReviewerPreview(reviewer);
-            return;
-        }
-
-        currentAttemptNumber = attempts + 1;
-        currentQuiz = createQuizQuestions(reviewer);
-        userAnswers = {};
-        currentQuestion = 0;
-        quizSubmitted = false;
-
-        if (!currentQuiz.length) {
-            previewContent.innerHTML = "";
-
-            const message = document.createElement("div");
-            message.className = "empty-state";
-
-            addTextElement(
-                message,
-                "h3",
-                "Not enough quiz content yet"
-            );
-
-            addTextElement(
-                message,
-                "p",
-                "This Reviewer does not contain enough clear definitions or lesson facts to create reliable multiple-choice questions."
-            );
-
-            addActionButtons(message, [
-                createBackButton()
-            ]);
-
-            previewContent.appendChild(message);
-            return;
-        }
-
-        renderQuestion();
-    }
-
-    function renderQuestion() {
-        if (quizSubmitted) return;
-
-        const question = currentQuiz[currentQuestion];
-
-        if (!question) return;
-
-        const selectedAnswer = userAnswers[currentQuestion];
-
-        previewContent.innerHTML = "";
-
-        addTextElement(
-            previewContent,
-            "p",
-            "ATTEMPT " + currentAttemptNumber + " OF " + MAX_ATTEMPTS,
-            "eyebrow"
-        );
-
-        addTextElement(
-            previewContent,
-            "p",
-            "QUESTION " + (currentQuestion + 1) + " OF " + currentQuiz.length,
-            "eyebrow"
-        );
-
-        addTextElement(
-            previewContent,
-            "h3",
-            question.question,
-            "quiz-question"
-        );
-
-        const progress = document.createElement("div");
-        progress.className = "quiz-progress";
-
-        const progressBar = document.createElement("div");
-        progressBar.className = "quiz-progress-bar";
-        progressBar.style.width =
-            ((currentQuestion + 1) / currentQuiz.length) * 100 + "%";
-
-        progress.appendChild(progressBar);
-        previewContent.appendChild(progress);
-
-        const optionsContainer = document.createElement("div");
-        optionsContainer.className = "quiz-options";
-
-        question.options.forEach(function (option, index) {
-            const optionButton = document.createElement("button");
-
-            optionButton.type = "button";
-            optionButton.className = "quiz-option button button-outline";
-            optionButton.textContent =
-                String.fromCharCode(65 + index) + ". " + option;
-
-            if (selectedAnswer === option) {
-                optionButton.classList.add("selected");
-                optionButton.setAttribute("aria-pressed", "true");
-            } else {
-                optionButton.setAttribute("aria-pressed", "false");
-            }
-
-            optionButton.addEventListener("click", function () {
-                if (quizSubmitted) return;
-
-                userAnswers[currentQuestion] = option;
-                renderQuestion();
-            });
-
-            optionsContainer.appendChild(optionButton);
-        });
-
-        previewContent.appendChild(optionsContainer);
-
-        const controls = document.createElement("div");
-        controls.className = "quiz-controls";
-
-        const previousButton = document.createElement("button");
-        previousButton.type = "button";
-        previousButton.className = "button button-outline";
-        previousButton.textContent = "Previous";
-        previousButton.disabled = currentQuestion === 0;
-
-        previousButton.addEventListener("click", function () {
-            if (currentQuestion > 0) {
-                currentQuestion--;
-                renderQuestion();
-            }
-        });
-
-        controls.appendChild(previousButton);
-
-        if (currentQuestion < currentQuiz.length - 1) {
-            const nextButton = document.createElement("button");
-            nextButton.type = "button";
-            nextButton.className = "button";
-            nextButton.textContent = "Next";
-
-            nextButton.addEventListener("click", function () {
-                if (currentQuestion < currentQuiz.length - 1) {
-                    currentQuestion++;
-                    renderQuestion();
-                }
-            });
-
-            controls.appendChild(nextButton);
-        } else {
-            const submitButton = document.createElement("button");
-            submitButton.type = "button";
-            submitButton.className = "button";
-            submitButton.textContent = "Submit Quiz";
-
-            submitButton.addEventListener("click", submitQuiz);
-
-            controls.appendChild(submitButton);
-        }
-
-        previewContent.appendChild(controls);
-
-        const answeredCount = currentQuiz.filter(function (question, index) {
-            return (
-                Object.prototype.hasOwnProperty.call(userAnswers, index) &&
-                typeof userAnswers[index] === "string" &&
-                userAnswers[index].trim() !== ""
-            );
-        }).length;
-
-        addTextElement(
-            previewContent,
-            "p",
-            answeredCount + " of " + currentQuiz.length + " questions answered",
-            "quiz-status"
-        );
-    }
-
-    function submitQuiz() {
-        if (quizSubmitted || !currentQuiz.length) return;
-
-        const firstUnansweredIndex = currentQuiz.findIndex(function (question, index) {
-            return (
-                !Object.prototype.hasOwnProperty.call(userAnswers, index) ||
-                typeof userAnswers[index] !== "string" ||
-                userAnswers[index].trim() === ""
-            );
-        });
-
-        if (firstUnansweredIndex !== -1) {
-            currentQuestion = firstUnansweredIndex;
-            renderQuestion();
-
-            alert("Please answer all questions before submitting.");
-            return;
-        }
-
-        const correctCount = currentQuiz.filter(function (question, index) {
-            return userAnswers[index] === question.answer;
-        }).length;
-
-        const totalQuestions = currentQuiz.length;
-        const percentage = Math.round(
-            (correctCount / totalQuestions) * 100
-        );
-
-        quizSubmitted = true;
-
-        const savedSuccessfully = saveQuizResult(
-            correctCount,
-            totalQuestions,
-            percentage
-        );
-
-        displayResults(
-            correctCount,
-            totalQuestions,
-            percentage,
-            savedSuccessfully
-        );
-    }
-
-    function displayResults(
-        correctCount,
-        totalQuestions,
-        percentage,
-        savedSuccessfully
-    ) {
-        previewContent.innerHTML = "";
-
-        const resultHeader = document.createElement("div");
-        resultHeader.className = "quiz-result-header";
-
-        addTextElement(
-            resultHeader,
-            "h2",
-            "Quiz Results",
-            "quiz-result-title"
-        );
-
-        addTextElement(
-            resultHeader,
-            "p",
-            "Attempt " + currentAttemptNumber + " of " + MAX_ATTEMPTS,
-            "quiz-status"
-        );
-
-        addTextElement(
-            resultHeader,
-            "p",
-            correctCount + " out of " + totalQuestions + " correct answers",
-            "quiz-result-score"
-        );
-
-        addTextElement(
-            resultHeader,
-            "h3",
-            percentage + "%",
-            "quiz-result-percentage"
-        );
-
-        addTextElement(
-            resultHeader,
-            "p",
-            "Review your answers below to see which topics you need to study again."
-        );
-
-        addTextElement(
-            resultHeader,
-            "p",
-            savedSuccessfully
-                ? "✓ Your quiz result has been saved successfully."
-                : "Your quiz was completed, but the result could not be saved. Please check your browser storage.",
-            savedSuccessfully ? "quiz-correct-answer" : "quiz-wrong-answer"
-        );
-
-        previewContent.appendChild(resultHeader);
-
-        currentQuiz.forEach(function (question, index) {
-            const isCorrect = userAnswers[index] === question.answer;
-
-            const resultCard = document.createElement("div");
-            resultCard.className = "quiz-result-card";
-
-            addTextElement(
-                resultCard,
-                "h4",
-                (index + 1) + ". " + question.question
-            );
-
-            addTextElement(
-                resultCard,
-                "p",
-                "Your answer: " + userAnswers[index],
-                isCorrect ? "quiz-correct-answer" : "quiz-wrong-answer"
-            );
-
-            if (!isCorrect) {
-                addTextElement(
-                    resultCard,
-                    "p",
-                    "Correct answer: " + question.answer,
-                    "quiz-correct-answer"
-                );
-            }
-
-            addTextElement(
-                resultCard,
-                "p",
-                "Explanation: " + question.explanation,
-                "quiz-result-explanation"
-            );
-
-            previewContent.appendChild(resultCard);
-        });
-
-        const buttons = [];
-
-        const attemptsUsed = getAttemptCount(selectedReviewer);
-        const remainingAttempts = Math.max(
-            0,
-            MAX_ATTEMPTS - attemptsUsed
-        );
-
-        if (remainingAttempts > 0 && savedSuccessfully) {
-            const retryButton = document.createElement("button");
-            retryButton.type = "button";
-            retryButton.className = "button";
-            retryButton.textContent =
-                "Retake Quiz (" + remainingAttempts + " remaining)";
-
-            retryButton.addEventListener("click", function () {
-                startQuiz(selectedReviewer);
-            });
-
-            buttons.push(retryButton);
-        } else if (attemptsUsed >= MAX_ATTEMPTS) {
-            addTextElement(
-                previewContent,
-                "p",
-                "You have completed all 3 attempts for this material.",
-                "quiz-status"
-            );
-        }
-
-        buttons.push(createResultsButton());
-        buttons.push(createBackButton());
-
-        addActionButtons(previewContent, buttons);
-
-        // Keep the results visible. Do not call renderMaterials() here.
+        displayMaterialSummary(selectedReviewer, item.file);
     }
 
     quizMaterials.addEventListener("click", function (event) {
         const button = event.target.closest("[data-preview-material]");
-
         if (!button) return;
-
-        showMaterial(Number(button.dataset.previewMaterial));
+        const index = Number(button.getAttribute("data-preview-material"));
+        showMaterial(index);
     });
 
     if (closePreview) {
-        closePreview.addEventListener("click", function () {
-            renderMaterials();
-            quizPreview.hidden = true;
-            quizAvailable.hidden = false;
-        });
+        closePreview.addEventListener("click", renderMaterials);
     }
 
     renderMaterials();
