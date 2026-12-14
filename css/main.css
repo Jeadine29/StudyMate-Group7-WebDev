@@ -2880,3 +2880,110 @@ textarea {
     visibility: visible !important;
     transform: translateY(0) !important;
 }
+
+/* StudyMate Dark Mode */
+
+:root {
+    --radius-md: 12px;
+}
+
+[data-theme="dark"] {
+    --primary: #7f70f2;
+    --primary-glow: #9a8cff;
+    --primary-soft: #2a2550;
+    --primary-ring: rgba(154, 140, 255, 0.4);
+
+    --background: #12101f;
+    --surface: #1c1933;
+    --foreground: #ece9ff;
+    --muted: #a29fc0;
+    --border: #2e2a4d;
+    --input: #26224a;
+
+    --shadow-soft: 0 6px 24px -8px rgba(0, 0, 0, 0.6);
+    --shadow-card: 0 2px 14px -4px rgba(0, 0, 0, 0.5);
+
+    --text-dark: #ece9ff;
+    --text-muted: #a29fc0;
+
+    color-scheme: dark;
+}
+
+[data-theme="dark"] body {
+    background-color: var(--background);
+    color: var(--foreground);
+}
+
+[data-theme="dark"] .site-header,
+[data-theme="dark"] .app-header {
+    background: rgba(18, 16, 31, 0.9);
+}
+
+[data-theme="dark"] .section-muted {
+    background: linear-gradient(180deg, var(--background) 0%, var(--primary-soft) 100%);
+}
+
+[data-theme="dark"] .content-card,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .tool-card,
+[data-theme="dark"] .subject-card,
+[data-theme="dark"] .question-card,
+[data-theme="dark"] .auth-card,
+[data-theme="dark"] .quiz-total,
+[data-theme="dark"] .flashcard-item,
+[data-theme="dark"] .forgot-card,
+[data-theme="dark"] .back-button {
+    background: var(--surface);
+    color: var(--foreground);
+}
+
+[data-theme="dark"] .back-button {
+    border-color: var(--border);
+}
+
+[data-theme="dark"] .quiz-info-card {
+    background: linear-gradient(135deg, var(--surface), var(--primary-soft));
+}
+
+[data-theme="dark"] .forgot-card {
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="dark"] .form-stack input,
+[data-theme="dark"] .form-stack select,
+[data-theme="dark"] .form-stack textarea,
+[data-theme="dark"] .forgot-card .form-group input {
+    background: var(--input);
+    color: var(--foreground);
+    border-color: var(--border);
+}
+
+[data-theme="dark"] .forgot-card .form-group input::placeholder {
+    color: var(--muted);
+}
+
+[data-theme="dark"] .forgot-card .form-group label {
+    color: var(--foreground);
+}
+
+[data-theme="dark"] .forgot-card .form-group input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+[data-theme="dark"] .multi-select-trigger {
+    background: var(--input);
+    color: var(--foreground);
+    border-color: var(--border);
+}
+
+[data-theme="dark"] .multi-select-options {
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: var(--shadow-soft);
+}
+
+[data-theme="dark"] .multi-select-option:hover,
+[data-theme="dark"] .form-stack .multi-select-option:hover {
+    background: var(--primary-soft);
+}
