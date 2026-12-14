@@ -35,17 +35,23 @@
                 </span>
             </a>
 
-            <nav class="app-nav">
+            <nav class="app-nav" aria-label="Primary navigation">
                 <a href="dashboard.html">Dashboard</a>
                 <a href="subjects.html">Subjects</a>
 
-                <button type="button" data-theme-toggle>🌙</button>
+                <button
+                    type="button"
+                    class="theme-icon-btn"
+                    data-theme-toggle
+                    aria-label="Switch theme"
+                    title="Switch theme"
+                >🌙</button>
 
                 <label for="profileAvatarInput" class="header-avatar-btn" title="Change profile photo">
                     <img
-                        src="../assets/icons/studymate-logo.svg"
-                        width="34"
-                        height="34"
+                        src="../assets/icons/default-avatar.svg"
+                        width="36"
+                        height="36"
                         alt="Profile Avatar"
                         data-user-avatar
                         id="userAvatarPreview"
