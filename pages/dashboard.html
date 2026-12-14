@@ -8,6 +8,15 @@
 
     <meta name="description" content="Manage your study materials and learning activities with StudyMate.">
 
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("studyMateTheme") === "dark" ? "dark" : "light";
+                document.documentElement.setAttribute("data-theme", saved);
+            } catch (e) {}
+        })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -66,7 +75,6 @@
                         id="userAvatarPreview"
                         class="profile-avatar-img"
                     >
-                    <span class="avatar-upload-hint" aria-hidden="true">📷 Upload</span>
                 </label>
                 <input
                     type="file"
