@@ -7,6 +7,16 @@
     <title>StudyMate - Home</title>
     <meta name="description" content="StudyMate helps students organize learning materials, create reviewers, practice flashcards and quizzes, and manage study schedules.">
 
+    <!-- Early Theme Sync -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("studyMateTheme") === "dark" ? "dark" : "light";
+                document.documentElement.setAttribute("data-theme", saved);
+            } catch (e) {}
+        })();
+    </script>
+
     <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,6 +65,14 @@
                 <a href="pages/login.html" class="btn btn-primary btn-sm" id="getStartedNav">
                     Get Started
                 </a>
+
+                <button
+                    type="button"
+                    class="theme-icon-btn"
+                    data-theme-toggle
+                    aria-label="Switch theme"
+                    title="Switch theme"
+                >🌙</button>
 
             </nav>
         </div>
