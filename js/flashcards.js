@@ -11,27 +11,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const currentUser = STUDYMATE.getCurrentUser();
 
-    if (!currentUser) {
+    if (!currentUser || !currentUser.email) {
         window.location.href = "../index.html";
         return;
     }
 
-    const storageKey =
+    const API_BASE_URL = "https://studymate-group7-webdev.onrender.com";
+    const reviewerStorageKey =
         "studyMateReviewer_" + currentUser.email.toLowerCase();
-
-    let savedReviewers = [];
-
-    try {
-        savedReviewers = JSON.parse(
-            localStorage.getItem(storageKey) || "[]"
-        );
-
-        if (!Array.isArray(savedReviewers)) {
-            savedReviewers = [];
-        }
-    } catch (error) {
-        savedReviewers = [];
-    }
 
     let cards = [];
     let currentIndex = 0;
@@ -39,229 +26,127 @@ document.addEventListener("DOMContentLoaded", function () {
     let knownCards = [];
     let learningCards = [];
 
-    const excludedHeadingPattern =
-        /^(how to use|how to study|how to review|instructions?|directions?|study tips?|reviewer guide|guide|learning objectives?|objectives?|references?|table of contents|contents|about this reviewer|reviewer overview|tips for students)/i;
-
-    const excludedSentencePattern =
-        /\b(read the notes|click the card|flip the card|use this reviewer|this reviewer|review this lesson|study the following|answer the questions|follow these steps|in this section|in this lesson|the purpose of this reviewer)\b/i;
-
-    function normalizeText(text) {
-        return String(text || "")
-            .replace(/\s+/g, " ")
-            .replace(/[•●▪◦]/g, "")
-            .trim();
+    function getUploadedFiles() {
+        const files = STUDYMATE.getUserData("studyMateFiles", []);
+        return Array.isArray(files) ? files : [];
     }
 
-    function cleanStatement(text) {
-        return normalizeText(text)
-            .replace(/^([-*]|\d+[.)])\s*/, "")
-            .replace(/^[•●▪◦]\s*/, "")
-            .trim();
-    }
-
-    function isExcludedHeading(heading) {
-        const value = normalizeText(heading);
-
-        if (!value) return true;
-
-        return excludedHeadingPattern.test(value);
-    }
-
-    function isExcludedContent(text) {
-        const value = normalizeText(text);
-
-        if (!value) return true;
-
-        return (
-            excludedSentencePattern.test(value) ||
-            /^(how to use|how to review|instructions?|study tips?|reviewer guide)/i.test(value)
-        );
-    }
-
-    function isUsefulStatement(text) {
-        const value = cleanStatement(text);
-
-        if (value.length < 35 || value.length > 280) return false;
-        if (!/[a-zA-Z]/.test(value)) return false;
-        if (isExcludedContent(value)) return false;
-
-        if (/^(chapter|unit|lesson|module|page)\s+\d+/i.test(value)) {
-            return false;
-        }
-
-        if (/^(read|review|study|click|select|choose|answer|complete|follow)\b/i.test(value)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    function addCard(question, answer) {
-        question = normalizeText(question);
-        answer = normalizeText(answer);
-
-        if (!question || !answer) return;
-        if (question.length > 180 || answer.length > 500) return;
-        if (question.length < 8 || answer.length < 5) return;
-
-        if (isExcludedContent(question) || isExcludedContent(answer)) {
-            return;
-        }
-
-        const duplicate = cards.some(function (card) {
-            return (
-                card.question.toLowerCase() === question.toLowerCase() ||
-                card.answer.toLowerCase() === answer.toLowerCase()
+    function getSavedReviewers() {
+        try {
+            const saved = JSON.parse(
+                localStorage.getItem(reviewerStorageKey) || "[]"
             );
-        });
+            return Array.isArray(saved) ? saved : [];
+        } catch (error) {
+            return [];
+        }
+    }
 
-        if (!duplicate) {
-            cards.push({
-                question: question,
-                answer: answer
+    function buildLessonText(reviewer, file) {
+        if (file && typeof file.text === "string" && file.text.trim().length >= 80) {
+            return file.text.trim();
+        }
+        if (file && typeof file.content === "string" && file.content.trim().length >= 80) {
+            return file.content.trim();
+        }
+        if (reviewer && typeof reviewer.lessonText === "string" && reviewer.lessonText.trim().length >= 80) {
+            return reviewer.lessonText.trim();
+        }
+
+        const parts = [];
+        if (reviewer?.lessonOverview) parts.push(reviewer.lessonOverview);
+        if (reviewer?.summary) parts.push(reviewer.summary);
+
+        if (Array.isArray(reviewer?.mainTopics)) {
+            reviewer.mainTopics.forEach(function (topic) {
+                if (topic?.heading) parts.push(topic.heading);
+                if (topic?.explanation) parts.push(topic.explanation);
+                if (Array.isArray(topic?.keyIdeas)) parts.push(topic.keyIdeas.join(". "));
+                if (topic?.example) parts.push(topic.example);
             });
         }
-    }
 
-    function createDefinitionCards(reviewer) {
-        if (!Array.isArray(reviewer.definitions)) return;
-
-        reviewer.definitions.forEach(function (item) {
-            if (!item || !item.term || !item.meaning) return;
-
-            const term = normalizeText(item.term);
-            const meaning = normalizeText(item.meaning);
-
-            if (term.length > 65 || meaning.length < 5) return;
-            if (isExcludedContent(term) || isExcludedContent(meaning)) return;
-
-            addCard(
-                "What is " + term + "?",
-                meaning
-            );
-        });
-    }
-
-    function createConceptCard(sentence) {
-        sentence = cleanStatement(sentence);
-
-        if (!isUsefulStatement(sentence)) return;
-
-        const match = sentence.match(
-            /^(.{2,85}?)\s+(is|are|means|refers to|is defined as|is called|is known as|are called|are known as)\s+(.{3,220})$/i
-        );
-
-        if (!match) return;
-
-        const subject = normalizeText(match[1]);
-        const connector = match[2].toLowerCase();
-        const explanation = normalizeText(match[3]);
-
-        if (
-            /^(it|this|that|these|those|they|there|which|who|he|she|we|you|the following|the above)$/i.test(subject)
-        ) {
-            return;
-        }
-
-        if (subject.split(" ").length > 10) return;
-
-        let question;
-
-        if (
-            connector === "means" ||
-            connector === "refers to" ||
-            connector === "is defined as"
-        ) {
-            question = "What does " + subject + " mean?";
-        } else if (
-            connector.includes("called") ||
-            connector.includes("known as")
-        ) {
-            question = "What is " + subject + " called?";
-        } else {
-            question = "What is " + subject + "?";
-        }
-
-        addCard(question, explanation);
-    }
-
-    function createSectionCards(reviewer) {
-        if (!Array.isArray(reviewer.sections)) return;
-
-        reviewer.sections.forEach(function (section) {
-            if (!section || !Array.isArray(section.content)) return;
-
-            const heading = normalizeText(section.heading);
-
-            if (isExcludedHeading(heading)) return;
-
-            section.content.forEach(function (line) {
-                const text = cleanStatement(line);
-
-                if (!isUsefulStatement(text)) return;
-
-                if (/^.{2,65}:\s+\S/.test(text)) return;
-
-                const sentences = text
-                    .split(/(?<=[.!?])\s+/)
-                    .map(function (sentence) {
-                        return cleanStatement(sentence);
-                    });
-
-                sentences.forEach(function (sentence) {
-                    createConceptCard(sentence);
-                });
+        if (Array.isArray(reviewer?.keyTerms)) {
+            reviewer.keyTerms.forEach(function (item) {
+                if (item?.term && item?.definition) {
+                    parts.push(item.term + ": " + item.definition);
+                }
             });
-        });
+        }
+
+        if (Array.isArray(reviewer?.definitions)) {
+            reviewer.definitions.forEach(function (item) {
+                if (item?.term && item?.meaning) {
+                    parts.push(item.term + ": " + item.meaning);
+                }
+            });
+        }
+
+        return parts.join("\n\n").trim();
     }
 
-    function createCards(reviewer) {
-        cards = [];
+    async function fetchAIFlashcards(lessonText, subject, fileName) {
+        const response = await fetch(API_BASE_URL + "/api/flashcards", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                lessonText: lessonText,
+                subject: subject || "General",
+                fileName: fileName || "Uploaded Lesson",
+                count: 8
+            })
+        });
 
-        createDefinitionCards(reviewer);
-        createSectionCards(reviewer);
+        const data = await response.json().catch(function () {
+            return {};
+        });
 
-        return cards.slice(0, 20);
+        if (!response.ok || !data.success || !Array.isArray(data.flashcards)) {
+            throw new Error(data.error || "Unable to generate flashcards.");
+        }
+
+        return data.flashcards.map(function (item) {
+            return {
+                question: String(item.front || "").trim(),
+                answer: String(item.back || "").trim(),
+                sourceExcerpt: String(item.sourceExcerpt || "").trim(),
+                subject: subject || "Lesson Review",
+                fileName: fileName || "Uploaded lesson"
+            };
+        }).filter(function (card) {
+            return card.question && card.answer;
+        });
     }
 
     function createElement(tag, className, text) {
         const element = document.createElement(tag);
-
-        if (className) {
-            element.className = className;
-        }
-
-        if (text !== undefined) {
-            element.textContent = text;
-        }
-
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
         return element;
     }
 
-    function showEmptyState(message) {
+    function showEmptyState(title, message) {
         flashcardContent.innerHTML = "";
 
         const card = createElement("div", "content-card empty-state");
-        const heading = createElement("h2", "", message);
-
-        const paragraph = createElement(
-            "p",
-            "",
-            "Generate a reviewer with clear lesson definitions and concepts to create flashcards."
-        );
-
-        const link = createElement(
-            "a",
-            "btn btn-primary",
-            "Go to My Reviewer"
-        );
-
+        const heading = createElement("h2", "", title);
+        const paragraph = createElement("p", "", message);
+        const link = createElement("a", "btn btn-primary", "Go to My Reviewer");
         link.href = "reviewer.html";
 
         card.appendChild(heading);
         card.appendChild(paragraph);
         card.appendChild(link);
+        flashcardContent.appendChild(card);
+    }
 
+    function showLoadingState(message) {
+        flashcardContent.innerHTML = "";
+        const card = createElement("div", "content-card empty-state");
+        card.appendChild(createElement("h2", "", "Generating Flashcards..."));
+        card.appendChild(createElement("p", "", message));
         flashcardContent.appendChild(card);
     }
 
@@ -287,19 +172,11 @@ document.addEventListener("DOMContentLoaded", function () {
         info.appendChild(counter);
 
         const progress = createElement("div", "flashcard-progress");
-
-        const progressBar = createElement(
-            "div",
-            "flashcard-progress-bar"
-        );
-
-        progressBar.style.width =
-            ((currentIndex + 1) / cards.length) * 100 + "%";
-
+        const progressBar = createElement("div", "flashcard-progress-bar");
+        progressBar.style.width = ((currentIndex + 1) / cards.length) * 100 + "%";
         progress.appendChild(progressBar);
 
         const flashcard = createElement("div", "flashcard-card");
-
         if (isFlipped) flashcard.classList.add("flipped");
 
         flashcard.setAttribute("role", "button");
@@ -309,42 +186,19 @@ document.addEventListener("DOMContentLoaded", function () {
         const inner = createElement("div", "flashcard-inner");
 
         const front = createElement("div", "flashcard-front");
-        const frontLabel = createElement("p", "eyebrow", "QUESTION");
-
-        const question = createElement(
-            "h2",
-            "",
-            cards[currentIndex].question
-        );
-
-        const frontHint = createElement(
-            "p",
-            "flashcard-hint",
-            "Click the card to reveal the answer"
-        );
-
-        front.appendChild(frontLabel);
-        front.appendChild(question);
-        front.appendChild(frontHint);
+        front.appendChild(createElement("p", "eyebrow", "QUESTION"));
+        front.appendChild(createElement("h2", "", cards[currentIndex].question));
+        front.appendChild(createElement("p", "flashcard-hint", "Click the card to reveal the answer"));
 
         const back = createElement("div", "flashcard-back");
-        const backLabel = createElement("p", "eyebrow", "ANSWER");
-
-        const answer = createElement(
-            "p",
-            "",
-            cards[currentIndex].answer
-        );
-
-        const backHint = createElement(
-            "p",
-            "flashcard-hint",
-            "Click the card to return to the question"
-        );
-
-        back.appendChild(backLabel);
-        back.appendChild(answer);
-        back.appendChild(backHint);
+        back.appendChild(createElement("p", "eyebrow", "ANSWER"));
+        back.appendChild(createElement("p", "", cards[currentIndex].answer));
+        if (cards[currentIndex].sourceExcerpt) {
+            back.appendChild(
+                createElement("p", "flashcard-hint", "Lesson Excerpt: \"" + cards[currentIndex].sourceExcerpt + "\"")
+            );
+        }
+        back.appendChild(createElement("p", "flashcard-hint", "Click the card to return to the question"));
 
         inner.appendChild(front);
         inner.appendChild(back);
@@ -356,7 +210,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         flashcard.addEventListener("click", flipCard);
-
         flashcard.addEventListener("keydown", function (event) {
             if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
@@ -366,15 +219,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const controls = createElement("div", "flashcard-controls");
 
-        const previousButton = createElement(
-            "button",
-            "btn btn-outline",
-            "Previous"
-        );
-
+        const previousButton = createElement("button", "btn btn-outline", "Previous");
         previousButton.type = "button";
         previousButton.disabled = currentIndex === 0;
-
         previousButton.addEventListener("click", function () {
             if (currentIndex > 0) {
                 currentIndex--;
@@ -388,9 +235,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "btn btn-primary",
             currentIndex === cards.length - 1 ? "Finish" : "Next"
         );
-
         nextButton.type = "button";
-
         nextButton.addEventListener("click", function () {
             if (currentIndex < cards.length - 1) {
                 currentIndex++;
@@ -405,79 +250,44 @@ document.addEventListener("DOMContentLoaded", function () {
         controls.appendChild(nextButton);
 
         const status = createElement("div", "flashcard-status");
-
         function updateStatus() {
             status.textContent =
                 "Known: " + knownCards.length +
                 " | Still Learning: " + learningCards.length;
         }
-
         updateStatus();
 
-        // All three action buttons share one container.
-        const statusControls = createElement(
-            "div",
-            "flashcard-action-buttons"
-        );
+        const statusControls = createElement("div", "flashcard-action-buttons");
 
-        const knownButton = createElement(
-            "button",
-            "btn btn-outline",
-            "✓ I Know This"
-        );
-
+        const knownButton = createElement("button", "btn btn-outline", "✓ I Know This");
         knownButton.type = "button";
-
         knownButton.addEventListener("click", function () {
             const question = cards[currentIndex].question;
-
-            if (!knownCards.includes(question)) {
-                knownCards.push(question);
-            }
-
+            if (!knownCards.includes(question)) knownCards.push(question);
             learningCards = learningCards.filter(function (item) {
                 return item !== question;
             });
-
             updateStatus();
         });
 
-        const learningButton = createElement(
-            "button",
-            "btn btn-outline",
-            "Still Learning"
-        );
-
+        const learningButton = createElement("button", "btn btn-outline", "Still Learning");
         learningButton.type = "button";
-
         learningButton.addEventListener("click", function () {
             const question = cards[currentIndex].question;
-
-            if (!learningCards.includes(question)) {
-                learningCards.push(question);
-            }
-
+            if (!learningCards.includes(question)) learningCards.push(question);
             knownCards = knownCards.filter(function (item) {
                 return item !== question;
             });
-
             updateStatus();
         });
 
-        const shuffleButton = createElement(
-            "button",
-            "btn btn-outline",
-            "Shuffle Cards"
-        );
-
+        const shuffleButton = createElement("button", "btn btn-outline", "Shuffle Cards");
         shuffleButton.type = "button";
-
         shuffleButton.addEventListener("click", function () {
             for (let i = cards.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [cards[i], cards[j]] = [cards[j], cards[i]];
             }
-
             currentIndex = 0;
             isFlipped = false;
             renderFlashcards();
@@ -508,82 +318,83 @@ document.addEventListener("DOMContentLoaded", function () {
         flashcardContent.innerHTML = "";
 
         const card = createElement("div", "content-card empty-state");
+        card.appendChild(createElement("h2", "", "Flashcard Set Completed!"));
+        card.appendChild(createElement("p", "", "You reviewed " + cards.length + " flashcards."));
+        card.appendChild(createElement("p", "", "Known: " + knownCards.length));
+        card.appendChild(createElement("p", "", "Still Learning: " + learningCards.length));
 
-        const heading = createElement(
-            "h2",
-            "",
-            "Flashcard Set Completed!"
-        );
-
-        const paragraph = createElement(
-            "p",
-            "",
-            "You reviewed " + cards.length + " flashcards."
-        );
-
-        const known = createElement(
-            "p",
-            "",
-            "Known: " + knownCards.length
-        );
-
-        const learning = createElement(
-            "p",
-            "",
-            "Still Learning: " + learningCards.length
-        );
-
-        const restartButton = createElement(
-            "button",
-            "btn btn-primary",
-            "Review Again"
-        );
-
+        const restartButton = createElement("button", "btn btn-primary", "Review Again");
         restartButton.type = "button";
-
         restartButton.addEventListener("click", function () {
             currentIndex = 0;
             isFlipped = false;
             renderFlashcards();
         });
 
-        const reviewerLink = createElement(
-            "a",
-            "btn btn-outline",
-            "My Reviewer"
-        );
-
+        const reviewerLink = createElement("a", "btn btn-outline", "My Reviewer");
         reviewerLink.href = "reviewer.html";
 
-        card.appendChild(heading);
-        card.appendChild(paragraph);
-        card.appendChild(known);
-        card.appendChild(learning);
         card.appendChild(restartButton);
         card.appendChild(reviewerLink);
-
         flashcardContent.appendChild(card);
     }
 
-    if (!savedReviewers.length) {
-        showEmptyState("No flashcards available yet.");
-        return;
+    async function init() {
+        const savedReviewers = getSavedReviewers();
+        const uploadedFiles = getUploadedFiles();
+
+        if (!savedReviewers.length && !uploadedFiles.length) {
+            showEmptyState(
+                "No flashcards available yet.",
+                "Upload your lesson materials and generate a reviewer first."
+            );
+            return;
+        }
+
+        const latestReviewer = savedReviewers[savedReviewers.length - 1] || null;
+        const matchingFile = latestReviewer?.fileId
+            ? uploadedFiles.find(function (f) {
+                return String(f.id) === String(latestReviewer.fileId);
+            })
+            : uploadedFiles[uploadedFiles.length - 1] || null;
+
+        const lessonText = buildLessonText(latestReviewer, matchingFile);
+        const subject = latestReviewer?.subject || matchingFile?.subject || "General";
+        const fileName = latestReviewer?.fileName || matchingFile?.name || "Uploaded lesson";
+
+        if (!lessonText || lessonText.trim().length < 80) {
+            showEmptyState(
+                "Not enough lesson text found.",
+                "Make sure your uploaded lesson has readable text before generating flashcards."
+            );
+            return;
+        }
+
+        showLoadingState("Creating lesson-grounded flashcards from " + fileName + "...");
+
+        try {
+            cards = await fetchAIFlashcards(lessonText, subject, fileName);
+
+            if (!cards.length) {
+                showEmptyState(
+                    "No flashcards could be created.",
+                    "Try generating flashcards from a lesson with clearer concepts and definitions."
+                );
+                return;
+            }
+
+            currentIndex = 0;
+            isFlipped = false;
+            knownCards = [];
+            learningCards = [];
+            renderFlashcards();
+        } catch (error) {
+            showEmptyState(
+                "Unable to load flashcards.",
+                error.message || "Please try again later."
+            );
+        }
     }
 
-    const latestReviewer = savedReviewers[savedReviewers.length - 1];
-
-    cards = createCards(latestReviewer);
-
-    cards = cards.map(function (card) {
-        card.subject = latestReviewer.subject;
-        card.fileName = latestReviewer.fileName;
-        return card;
-    });
-
-    if (!cards.length) {
-        showEmptyState("No clear lesson concepts found for flashcards.");
-        return;
-    }
-
-    renderFlashcards();
+    init();
 });
