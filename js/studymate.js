@@ -11,6 +11,84 @@
     }
 })();
 
+/* Standalone Theme (Light / Dark Mode) controller */
+(function () {
+    const THEME_KEY = "studyMateTheme";
+
+    function getSavedTheme() {
+        try {
+            return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+        } catch (error) {
+            console.error("Unable to read theme:", error);
+            return "light";
+        }
+    }
+
+    function updateThemeToggleLabels(mode) {
+        const isDark = mode === "dark";
+        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+            btn.textContent = isDark ? "☀️" : "🌙";
+            btn.setAttribute("aria-pressed", String(isDark));
+            btn.setAttribute(
+                "aria-label",
+                isDark ? "Switch to light mode" : "Switch to dark mode"
+            );
+            btn.setAttribute(
+                "title",
+                isDark ? "Switch to light mode" : "Switch to dark mode"
+            );
+        });
+    }
+
+    function applyTheme(theme) {
+        const mode = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", mode);
+        if (document.body) {
+            document.body.setAttribute("data-theme", mode);
+        }
+
+        try {
+            localStorage.setItem(THEME_KEY, mode);
+        } catch (error) {
+            console.error("Unable to save theme:", error);
+        }
+
+        updateThemeToggleLabels(mode);
+    }
+
+    // Apply dayon ug i-attach ang click listener nga dili ma-block sa auth/page redirects
+    applyTheme(getSavedTheme());
+
+    document.addEventListener("DOMContentLoaded", function () {
+        applyTheme(getSavedTheme());
+    });
+
+    document.addEventListener("click", function (event) {
+        const toggleBtn = event.target.closest("[data-theme-toggle]");
+        if (!toggleBtn) return;
+
+        const current =
+            document.documentElement.getAttribute("data-theme") || getSavedTheme();
+        applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    window.addEventListener("storage", function (event) {
+        if (event.key === THEME_KEY) {
+            const nextMode = event.newValue === "dark" ? "dark" : "light";
+            document.documentElement.setAttribute("data-theme", nextMode);
+            if (document.body) {
+                document.body.setAttribute("data-theme", nextMode);
+            }
+            updateThemeToggleLabels(nextMode);
+        }
+    });
+
+    window.StudyMateTheme = {
+        getTheme: getSavedTheme,
+        applyTheme: applyTheme
+    };
+})();
+
 document.addEventListener("DOMContentLoaded", function () {
 
     /* Storage helpers */
@@ -78,58 +156,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    /* Theme (Light / Dark Mode) */
-
-    function updateThemeToggleLabels(mode) {
-        const isDark = mode === "dark";
-        document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
-            btn.textContent = isDark ? "☀️" : "🌙";
-            btn.setAttribute("aria-pressed", String(isDark));
-            btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
-            btn.setAttribute("title", isDark ? "Switch to light mode" : "Switch to dark mode");
-        });
-    }
-
-    function applyTheme(theme) {
-        const mode = theme === "dark" ? "dark" : "light";
-        document.documentElement.setAttribute("data-theme", mode);
-        document.body.setAttribute("data-theme", mode);
-
-        try {
-            localStorage.setItem("studyMateTheme", mode);
-        } catch (error) {
-            console.error("Unable to save theme:", error);
-        }
-
-        updateThemeToggleLabels(mode);
-    }
-
-    function initTheme() {
-        const savedTheme = localStorage.getItem("studyMateTheme") || "light";
-        applyTheme(savedTheme);
-
-        document.addEventListener("click", function (event) {
-            const toggleBtn = event.target.closest("[data-theme-toggle]");
-            if (!toggleBtn) return;
-
-            const current =
-                document.documentElement.getAttribute("data-theme") ||
-                localStorage.getItem("studyMateTheme") ||
-                "light";
-
-            applyTheme(current === "dark" ? "light" : "dark");
-        });
-
-        window.addEventListener("storage", function (event) {
-            if (event.key === "studyMateTheme") {
-                const nextMode = event.newValue === "dark" ? "dark" : "light";
-                document.documentElement.setAttribute("data-theme", nextMode);
-                document.body.setAttribute("data-theme", nextMode);
-                updateThemeToggleLabels(nextMode);
-            }
-        });
-    }
-
     /* User Profile Picture */
 
     function loadUserAvatar() {
@@ -177,18 +203,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     /* Shared functions */
 
-    window.StudyMate = {
+    window.StudyMate = Object.assign({}, window.StudyMate, {
         getData,
         saveData,
         getCurrentUser,
         getUserData,
         saveUserData,
         escapeHTML,
-        applyTheme,
+        applyTheme: window.StudyMateTheme.applyTheme,
         loadUserAvatar
-    };
-
-    initTheme();
+    });
 
     /* Admin account */
 
