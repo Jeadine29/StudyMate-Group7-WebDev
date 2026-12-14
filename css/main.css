@@ -2774,3 +2774,65 @@ textarea {
     object-fit: cover;
     flex-shrink: 0;
 }
+
+/* Theme toggle (Moon / Sun): walay box/border, sa hover ra mo-highlight */
+.theme-icon-btn,
+[data-theme-toggle] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    font-size: 1.2rem !important;
+    line-height: 1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 999px !important;
+    color: var(--foreground) !important;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.theme-icon-btn:hover,
+.theme-icon-btn:focus-visible,
+[data-theme-toggle]:hover,
+[data-theme-toggle]:focus-visible {
+    background-color: var(--primary-soft, rgba(108, 92, 231, 0.16)) !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: scale(1.06);
+}
+
+/* Header profile avatar button & image */
+.header-avatar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.header-avatar-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 3px var(--primary-soft, rgba(108, 92, 231, 0.2));
+}
+
+.profile-avatar-img {
+    width: 36px !important;
+    height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    flex-shrink: 0;
+}
