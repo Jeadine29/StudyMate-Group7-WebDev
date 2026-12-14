@@ -2836,3 +2836,47 @@ textarea {
     display: block;
     flex-shrink: 0;
 }
+
+.header-avatar-btn {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+    overflow: visible !important;
+    flex-shrink: 0 !important;
+}
+
+.header-avatar-btn .avatar-upload-hint {
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    right: 0 !important;
+    left: auto !important;
+    bottom: auto !important;
+    background: #111827 !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    border-radius: 8px !important;
+    padding: 4px 8px !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(-4px) !important;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease !important;
+    z-index: 999 !important;
+}
+
+.header-avatar-btn:hover .avatar-upload-hint,
+.header-avatar-btn:focus-visible .avatar-upload-hint {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
+}
