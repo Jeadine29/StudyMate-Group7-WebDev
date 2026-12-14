@@ -39,6 +39,10 @@
                 <a href="dashboard.html">Dashboard</a>
                 <a href="subjects.html">Subjects</a>
 
+                <button type="button" class="btn btn-outline btn-sm" data-logout>
+                    Log Out
+                </button>
+
                 <button
                     type="button"
                     class="theme-icon-btn"
@@ -47,16 +51,22 @@
                     title="Switch theme"
                 >🌙</button>
 
-                <label for="profileAvatarInput" class="header-avatar-btn" title="Change profile photo">
+                <label
+                    for="profileAvatarInput"
+                    class="header-avatar-btn"
+                    title="Upload profile picture"
+                    aria-label="Upload profile picture"
+                >
                     <img
                         src="../assets/icons/default-avatar.svg"
-                        width="36"
-                        height="36"
+                        width="40"
+                        height="40"
                         alt="Profile Avatar"
                         data-user-avatar
                         id="userAvatarPreview"
                         class="profile-avatar-img"
                     >
+                    <span class="avatar-upload-hint" aria-hidden="true">📷 Upload</span>
                 </label>
                 <input
                     type="file"
@@ -64,10 +74,6 @@
                     accept="image/png, image/jpeg, image/webp"
                     hidden
                 >
-
-                <button type="button" class="btn btn-outline btn-sm" data-logout>
-                    Log Out
-                </button>
             </nav>
 
         </div>
