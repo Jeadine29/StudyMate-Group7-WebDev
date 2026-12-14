@@ -1,0 +1,11 @@
+<label for="profileAvatarInput" class="header-avatar-btn" title="Change profile photo">
+    <img
+        src="../assets/default-avatar.svg"
+        width="36"
+        height="36"
+        alt="Profile Avatar"
+        data-user-avatar
+        id="userAvatarPreview"
+        class="profile-avatar-img"
+    >
+</label>
