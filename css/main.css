@@ -3091,3 +3091,90 @@ label + select,
 .form-group select {
     margin-top: 6px;
 }
+.sm-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.sm-modal-backdrop.is-visible {
+    opacity: 1;
+}
+
+.sm-center-modal {
+    width: 100%;
+    max-width: 390px;
+    padding: 26px 24px;
+    border-radius: 16px;
+    background: var(--surface, #ffffff);
+    color: var(--foreground, #1e1b4b);
+    border: 1px solid var(--border, #e2e8f0);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+    text-align: center;
+    transform: scale(0.95) translateY(8px);
+    transition: transform 0.2s ease;
+}
+
+.sm-modal-backdrop.is-visible .sm-center-modal {
+    transform: scale(1) translateY(0);
+}
+
+.sm-modal-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.35rem;
+    font-weight: 700;
+    background: rgba(108, 92, 231, 0.12);
+    color: var(--primary, #6c5ce7);
+}
+
+.sm-modal-backdrop.is-success .sm-modal-icon {
+    background: rgba(22, 163, 74, 0.14);
+    color: #16a34a;
+}
+
+.sm-modal-backdrop.is-warning .sm-modal-icon {
+    background: rgba(217, 119, 6, 0.14);
+    color: #d97706;
+}
+
+.sm-center-modal h3 {
+    margin: 0 0 8px;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.sm-center-modal p {
+    margin: 0 0 20px;
+    font-size: 0.94rem;
+    color: var(--muted, #64748b);
+    line-height: 1.5;
+}
+
+.sm-modal-btn {
+    min-width: 120px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary, #6c5ce7);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sm-modal-btn:hover {
+    opacity: 0.92;
+}
