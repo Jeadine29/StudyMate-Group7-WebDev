@@ -20,11 +20,20 @@ document.addEventListener("DOMContentLoaded", function () {
     const reviewerStorageKey =
         "studyMateReviewer_" + currentUser.email.toLowerCase();
 
+    let allCards = [];
     let cards = [];
     let currentIndex = 0;
     let isFlipped = false;
     let knownCards = [];
     let learningCards = [];
+    let isStillLearningOnly = false;
+    let isShuffled = false;
+    let feedbackMessage = "";
+    let currentLessonContext = {
+        lessonText: "",
+        subject: "General",
+        fileName: "Uploaded lesson"
+    };
 
     function getUploadedFiles() {
         const files = STUDYMATE.getUserData("studyMateFiles", []);
@@ -145,24 +154,144 @@ document.addEventListener("DOMContentLoaded", function () {
         flashcardContent.appendChild(card);
     }
 
-    function showLoadingState(message) {
+    function showLoadingState(title, message) {
         flashcardContent.innerHTML = "";
         const card = createElement("div", "content-card empty-state");
-        card.appendChild(createElement("h2", "", "Generating Flashcards..."));
+        card.appendChild(createElement("h2", "", title || "Generating Flashcards..."));
         card.appendChild(createElement("p", "", message));
         flashcardContent.appendChild(card);
+    }
+
+    function shuffleCurrentDeck() {
+        if (cards.length <= 1) {
+            feedbackMessage = "Only 1 card is currently displayed.";
+            renderFlashcards();
+            return;
+        }
+
+        const previousFirst = cards[0] ? cards[0].question : "";
+        const copy = cards.slice();
+
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+
+        // Kung parehas gihapon ang unang card, i-swap sa lain aron klaro nga na-shuffle
+        if (copy[0] && copy[0].question === previousFirst) {
+            [copy[0], copy[copy.length - 1]] = [copy[copy.length - 1], copy[0]];
+        }
+
+        cards = copy;
+        currentIndex = 0;
+        isFlipped = false;
+        isShuffled = true;
+        feedbackMessage =
+            "Deck shuffled! First card now: \"" + cards[0].question + "\"";
+        renderFlashcards();
+    }
+
+    async function generateNewSet() {
+        if (!currentLessonContext.lessonText || currentLessonContext.lessonText.trim().length < 80) {
+            showEmptyState(
+                "Not enough lesson text found.",
+                "Make sure your uploaded lesson has readable text before generating flashcards."
+            );
+            return;
+        }
+
+        showLoadingState(
+            "Generating New Flashcards...",
+            "Creating a fresh set of lesson-grounded flashcards from " + currentLessonContext.fileName + "..."
+        );
+
+        try {
+            const fetchedCards = await fetchAIFlashcards(
+                currentLessonContext.lessonText,
+                currentLessonContext.subject,
+                currentLessonContext.fileName
+            );
+
+            if (!fetchedCards.length) {
+                showEmptyState(
+                    "No flashcards could be created.",
+                    "Try generating flashcards from a lesson with clearer concepts and definitions."
+                );
+                return;
+            }
+
+            allCards = fetchedCards;
+            cards = allCards.slice();
+            currentIndex = 0;
+            isFlipped = false;
+            knownCards = [];
+            learningCards = [];
+            isStillLearningOnly = false;
+            isShuffled = false;
+            feedbackMessage = "New flashcard set generated (" + cards.length + " cards).";
+            renderFlashcards();
+        } catch (error) {
+            showEmptyState(
+                "Unable to generate new flashcards.",
+                error.message || "Please try again later."
+            );
+        }
+    }
+
+    function applyStillLearningFilter() {
+        const filtered = allCards.filter(function (card) {
+            return learningCards.includes(card.question);
+        });
+
+        if (!filtered.length) {
+            feedbackMessage = "No cards marked as Still Learning yet.";
+            renderFlashcards();
+            return false;
+        }
+
+        cards = filtered;
+        currentIndex = 0;
+        isFlipped = false;
+        isStillLearningOnly = true;
+        isShuffled = false;
+        feedbackMessage = "Showing " + cards.length + " card(s) marked as Still Learning.";
+        renderFlashcards();
+        return true;
+    }
+
+    function showAllCardsMode() {
+        cards = allCards.slice();
+        currentIndex = 0;
+        isFlipped = false;
+        isStillLearningOnly = false;
+        isShuffled = false;
+        feedbackMessage = "Showing all " + cards.length + " cards in the set.";
+        renderFlashcards();
     }
 
     function renderFlashcards() {
         flashcardContent.innerHTML = "";
 
+        if (!cards.length) {
+            showEmptyState(
+                "No flashcards to display.",
+                "Switch back to all cards or generate flashcards from a lesson first."
+            );
+            return;
+        }
+
         const wrapper = createElement("div", "flashcard-study");
         const info = createElement("div", "flashcard-info");
+
+        const modeTags = [];
+        if (isStillLearningOnly) modeTags.push("Still Learning Only");
+        if (isShuffled) modeTags.push("Shuffled");
+        const tagText = modeTags.length ? " · " + modeTags.join(" · ") : "";
 
         const subject = createElement(
             "span",
             "flashcard-counter",
-            cards[currentIndex].subject || "Lesson Review"
+            (cards[currentIndex].subject || "Lesson Review") + tagText
         );
 
         const counter = createElement(
@@ -196,11 +325,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const back = createElement("div", "flashcard-back");
         back.appendChild(createElement("p", "eyebrow", "ANSWER"));
         back.appendChild(createElement("p", "", cards[currentIndex].answer));
-        if (cards[currentIndex].sourceExcerpt) {
-            back.appendChild(
-                createElement("p", "flashcard-hint", "Lesson Excerpt: \"" + cards[currentIndex].sourceExcerpt + "\"")
-            );
-        }
         back.appendChild(createElement("p", "flashcard-hint", "Click the card to return to the question"));
 
         inner.appendChild(front);
@@ -256,7 +380,8 @@ document.addEventListener("DOMContentLoaded", function () {
         function updateStatus() {
             status.textContent =
                 "Known: " + knownCards.length +
-                " | Still Learning: " + learningCards.length;
+                " | Still Learning: " + learningCards.length +
+                " | Total Set: " + allCards.length;
         }
         updateStatus();
 
@@ -270,7 +395,8 @@ document.addEventListener("DOMContentLoaded", function () {
             learningCards = learningCards.filter(function (item) {
                 return item !== question;
             });
-            updateStatus();
+            feedbackMessage = "Marked card as I Know This.";
+            renderFlashcards();
         });
 
         const learningButton = createElement("button", "btn btn-outline", "Still Learning");
@@ -281,37 +407,62 @@ document.addEventListener("DOMContentLoaded", function () {
             knownCards = knownCards.filter(function (item) {
                 return item !== question;
             });
-            updateStatus();
+            feedbackMessage = "Marked card as Still Learning.";
+            renderFlashcards();
         });
 
         const shuffleButton = createElement("button", "btn btn-outline", "Shuffle Cards");
         shuffleButton.type = "button";
-        shuffleButton.addEventListener("click", function () {
-            for (let i = cards.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [cards[i], cards[j]] = [cards[j], cards[i]];
+        shuffleButton.addEventListener("click", shuffleCurrentDeck);
+
+        const stillLearningModeButton = createElement(
+            "button",
+            "btn btn-outline",
+            isStillLearningOnly
+                ? "Show All Cards (" + allCards.length + ")"
+                : "Review Still Learning Only (" + learningCards.length + ")"
+        );
+        stillLearningModeButton.type = "button";
+        stillLearningModeButton.addEventListener("click", function () {
+            if (isStillLearningOnly) {
+                showAllCardsMode();
+            } else {
+                applyStillLearningFilter();
             }
-            currentIndex = 0;
-            isFlipped = false;
-            renderFlashcards();
         });
+
+        const generateNewButton = createElement(
+            "button",
+            "btn btn-outline",
+            "Generate New Flashcards"
+        );
+        generateNewButton.type = "button";
+        generateNewButton.addEventListener("click", generateNewSet);
 
         statusControls.appendChild(knownButton);
         statusControls.appendChild(learningButton);
         statusControls.appendChild(shuffleButton);
-
-        const source = createElement(
-            "p",
-            "flashcard-status",
-            "Source: " + (cards[currentIndex].fileName || "Uploaded lesson")
-        );
+        statusControls.appendChild(stillLearningModeButton);
+        statusControls.appendChild(generateNewButton);
 
         wrapper.appendChild(info);
         wrapper.appendChild(progress);
         wrapper.appendChild(flashcard);
         wrapper.appendChild(controls);
         wrapper.appendChild(status);
+
+        if (feedbackMessage) {
+            const notice = createElement("p", "flashcard-hint", feedbackMessage);
+            wrapper.appendChild(notice);
+        }
+
         wrapper.appendChild(statusControls);
+
+        const source = createElement(
+            "p",
+            "flashcard-status",
+            "Source: " + (cards[currentIndex].fileName || "Uploaded lesson")
+        );
         wrapper.appendChild(source);
 
         flashcardContent.appendChild(wrapper);
@@ -322,7 +473,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const card = createElement("div", "content-card empty-state");
         card.appendChild(createElement("h2", "", "Flashcard Set Completed!"));
-        card.appendChild(createElement("p", "", "You reviewed " + cards.length + " flashcards."));
+        card.appendChild(createElement("p", "", "You reviewed " + cards.length + " flashcards in this round."));
         card.appendChild(createElement("p", "", "Known: " + knownCards.length));
         card.appendChild(createElement("p", "", "Still Learning: " + learningCards.length));
 
@@ -331,13 +482,48 @@ document.addEventListener("DOMContentLoaded", function () {
         restartButton.addEventListener("click", function () {
             currentIndex = 0;
             isFlipped = false;
+            feedbackMessage = "";
             renderFlashcards();
         });
+
+        card.appendChild(restartButton);
+
+        if (learningCards.length > 0) {
+            const reviewWeakButton = createElement(
+                "button",
+                "btn btn-outline",
+                "Review Still Learning Only (" + learningCards.length + ")"
+            );
+            reviewWeakButton.type = "button";
+            reviewWeakButton.addEventListener("click", function () {
+                applyStillLearningFilter();
+            });
+            card.appendChild(reviewWeakButton);
+        }
+
+        if (isStillLearningOnly) {
+            const allCardsButton = createElement(
+                "button",
+                "btn btn-outline",
+                "Back to All Cards (" + allCards.length + ")"
+            );
+            allCardsButton.type = "button";
+            allCardsButton.addEventListener("click", showAllCardsMode);
+            card.appendChild(allCardsButton);
+        }
+
+        const newSetButton = createElement(
+            "button",
+            "btn btn-outline",
+            "Generate New Flashcards"
+        );
+        newSetButton.type = "button";
+        newSetButton.addEventListener("click", generateNewSet);
+        card.appendChild(newSetButton);
 
         const reviewerLink = createElement("a", "btn btn-outline", "My Reviewer");
         reviewerLink.href = "reviewer.html";
 
-        card.appendChild(restartButton);
         card.appendChild(reviewerLink);
         flashcardContent.appendChild(card);
     }
@@ -365,6 +551,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const subject = latestReviewer?.subject || matchingFile?.subject || "General";
         const fileName = latestReviewer?.fileName || matchingFile?.name || "Uploaded lesson";
 
+        currentLessonContext = {
+            lessonText: lessonText,
+            subject: subject,
+            fileName: fileName
+        };
+
         if (!lessonText || lessonText.trim().length < 80) {
             showEmptyState(
                 "Not enough lesson text found.",
@@ -373,12 +565,15 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        showLoadingState("Creating lesson-grounded flashcards from " + fileName + "...");
+        showLoadingState(
+            "Generating Flashcards...",
+            "Creating lesson-grounded flashcards from " + fileName + "..."
+        );
 
         try {
-            cards = await fetchAIFlashcards(lessonText, subject, fileName);
+            const fetchedCards = await fetchAIFlashcards(lessonText, subject, fileName);
 
-            if (!cards.length) {
+            if (!fetchedCards.length) {
                 showEmptyState(
                     "No flashcards could be created.",
                     "Try generating flashcards from a lesson with clearer concepts and definitions."
@@ -386,10 +581,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
+            allCards = fetchedCards;
+            cards = allCards.slice();
             currentIndex = 0;
             isFlipped = false;
             knownCards = [];
             learningCards = [];
+            isStillLearningOnly = false;
+            isShuffled = false;
+            feedbackMessage = "";
             renderFlashcards();
         } catch (error) {
             showEmptyState(
