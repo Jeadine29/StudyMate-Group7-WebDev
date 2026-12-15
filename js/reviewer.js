@@ -32,6 +32,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const reviewerStorageKey =
         "studyMateReviewer_" + currentUser.email.toLowerCase();
+    const activeFlashcardMaterialKey =
+        "studyMateActiveFlashcardMaterial_" + currentUser.email.toLowerCase();
 
     let generatedReviewer = null;
 
@@ -43,6 +45,14 @@ document.addEventListener("DOMContentLoaded", function () {
     function showStatus(message, isError = false) {
         statusMessage.textContent = message;
         statusMessage.style.color = isError ? "#dc3545" : "#6c5ce7";
+    }
+
+    function notify(options) {
+        if (typeof STUDYMATE.showCenterModal === "function") {
+            STUDYMATE.showCenterModal(options);
+        } else {
+            alert(options.message || "");
+        }
     }
 
     function getUploadedFiles() {
@@ -95,6 +105,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         return reviewerToSave;
+    }
+
+    function openReviewerFlashcards(reviewer) {
+        try {
+            localStorage.setItem(
+                activeFlashcardMaterialKey,
+                JSON.stringify({
+                    fileId: reviewer.fileId || "",
+                    title: reviewer.title || "Untitled Reviewer",
+                    subject: reviewer.subject || "General",
+                    fileName: reviewer.fileName || "Uploaded lesson"
+                })
+            );
+        } catch (error) {
+            console.error("Unable to set active flashcard material:", error);
+        }
+
+        window.location.href = "flashcards.html";
     }
 
     function addTextElement(parent, tag, text, className) {
@@ -828,6 +856,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 const actions = document.createElement("div");
 
                 actions.className = "saved-reviewer-actions";
+                actions.style.display = "flex";
+                actions.style.flexWrap = "wrap";
+                actions.style.gap = "10px";
+                actions.style.marginTop = "14px";
 
                 const viewButton = document.createElement("button");
 
@@ -844,6 +876,16 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                 });
 
+                const flashcardsButton = document.createElement("button");
+
+                flashcardsButton.type = "button";
+                flashcardsButton.className = "btn btn-outline";
+                flashcardsButton.textContent = "My Flashcards";
+
+                flashcardsButton.addEventListener("click", function () {
+                    openReviewerFlashcards(reviewer);
+                });
+
                 const deleteButton = document.createElement("button");
 
                 deleteButton.type = "button";
@@ -851,10 +893,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 deleteButton.textContent = "Delete";
 
                 deleteButton.addEventListener("click", function () {
-                    if (!confirm("Delete this saved reviewer?")) {
-                        return;
-                    }
-
                     const updated = getSavedReviewers().filter(function (item) {
                         return !(
                             item.fileId === reviewer.fileId &&
@@ -870,15 +908,26 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         renderSavedReviewers();
 
-                        alert("Reviewer deleted successfully.");
+                        notify({
+                            title: "Reviewer Deleted",
+                            message: "Reviewer deleted successfully.",
+                            type: "success",
+                            buttonText: "OK"
+                        });
 
                     } catch (error) {
                         console.error(error);
-                        alert("Unable to delete this reviewer.");
+                        notify({
+                            title: "Delete Failed",
+                            message: "Unable to delete this reviewer.",
+                            type: "warning",
+                            buttonText: "OK"
+                        });
                     }
                 });
 
                 actions.appendChild(viewButton);
+                actions.appendChild(flashcardsButton);
                 actions.appendChild(deleteButton);
 
                 item.appendChild(details);
@@ -895,7 +944,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function downloadReviewer(reviewer) {
         if (!window.jspdf || !window.jspdf.jsPDF) {
-            alert("PDF download library is not loaded.");
+            notify({
+                title: "PDF Unavailable",
+                message: "PDF download library is not loaded.",
+                type: "warning",
+                buttonText: "OK"
+            });
             return;
         }
 
@@ -1129,28 +1183,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 subjectSelect.value
             );
 
-            showStatus("Reviewer generated successfully!");
+            saveReviewer(generatedReviewer, selectedFile.id);
 
-            const savedReviewer = saveReviewer(
-                generatedReviewer,
-                selectedFile.id
-            );
-
-            displayReviewer(savedReviewer);
+            displayReviewer(generatedReviewer);
+            showStatus("Reviewer generated and saved.");
 
         } catch (error) {
-            console.error("Reviewer generation error:", error);
-
-            showStatus(error.message, true);
-
+            console.error(error);
+            showStatus(
+                error.message || "Unable to generate reviewer.",
+                true
+            );
         } finally {
             generateButton.disabled = !materialSelect.value;
-
             generateButton.textContent = "Generate Reviewer";
         }
     });
 
     renderSubjects();
     renderSavedReviewers();
-
 });
