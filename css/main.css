@@ -3178,3 +3178,149 @@ label + select,
 .sm-modal-btn:hover {
     opacity: 0.92;
 }
+
+/* Prevent horizontal scroll across desktop, tablet, and mobile */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+img,
+svg,
+video,
+iframe {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Tablet (<= 960px) */
+@media (max-width: 960px) {
+    .container {
+        padding: 0 20px;
+    }
+
+    .hero-inner {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-visual,
+    .hero-visual--image {
+        order: -1;
+        max-width: 100%;
+    }
+
+    .feature-grid,
+    .steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Small Tablet / Large Mobile (<= 760px) */
+@media (max-width: 760px) {
+    .app-header-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 0;
+    }
+
+    .app-nav {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        width: 100%;
+    }
+
+    .stats-grid,
+    .tool-grid,
+    .subject-grid,
+    .flashcard-grid,
+    .subjects-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-card,
+    .content-card {
+        padding: 22px 18px;
+    }
+
+    .page-shell {
+        padding-top: 24px;
+    }
+}
+
+/* Cellphone / Mobile (<= 640px) */
+@media (max-width: 640px) {
+    .container {
+        padding: 0 16px;
+    }
+
+    .header-inner {
+        height: auto;
+        padding: 12px 0;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .site-nav {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+    }
+
+    .section {
+        padding: 48px 0;
+    }
+
+    .feature-grid,
+    .explore-grid,
+    .steps {
+        grid-template-columns: 1fr;
+    }
+
+    .flashcard-controls,
+    .flashcard-action-buttons,
+    .quiz-controls,
+    .quiz-action-buttons,
+    .page-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .flashcard-controls .btn,
+    .flashcard-action-buttons .btn,
+    .quiz-controls .btn,
+    .quiz-action-buttons .btn,
+    .page-actions .btn {
+        width: 100%;
+    }
+
+    .sm-center-modal {
+        width: 100%;
+        max-width: 100%;
+        padding: 22px 18px;
+        border-radius: 14px;
+    }
+}
+
+/* Compact Cellphone (<= 480px) */
+@media (max-width: 480px) {
+    .page-container {
+        padding: 24px 14px 40px;
+    }
+
+    .brand-name {
+        font-size: 1rem;
+    }
+
+    .brand-tag {
+        font-size: 0.58rem;
+    }
+
+    .sm-center-modal h3 {
+        font-size: 1.05rem;
+    }
+
+    .sm-center-modal p {
+        font-size: 0.88rem;
+    }
+}
