@@ -3523,3 +3523,22 @@ iframe {
 #closeQuizPreview {
     margin-top: 6px;
 }
+
+/* Spacing for buttons inside each Saved Reviewer card */
+.saved-reviewer-actions,
+.reviewer-card-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.saved-reviewer-actions .btn,
+.saved-reviewer-actions button,
+.saved-reviewer-actions a,
+.reviewer-card-actions .btn,
+.reviewer-card-actions button,
+.reviewer-card-actions a {
+    margin: 0;
+}
