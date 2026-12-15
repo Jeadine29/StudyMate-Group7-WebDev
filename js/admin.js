@@ -47,13 +47,26 @@ document.addEventListener("DOMContentLoaded", function () {
         if (localStorage.getItem(encodedKey) !== null) {
             return encodedKey;
         }
-        return `${baseKey}_${normalized}`;
+        const plainKey = `${baseKey}_${normalized}`;
+        if (localStorage.getItem(plainKey) !== null) {
+            return plainKey;
+        }
+        return encodedKey;
     }
 
     function getStudentData(email, baseKey, fallback = []) {
         if (!email) return fallback;
-        const key = getStudentStorageKey(email, baseKey);
-        return readJson(key, fallback);
+        const normalized = String(email).trim().toLowerCase();
+        const encodedKey = `${baseKey}_${encodeURIComponent(normalized)}`;
+        const plainKey = `${baseKey}_${normalized}`;
+
+        if (localStorage.getItem(encodedKey) !== null) {
+            return readJson(encodedKey, fallback);
+        }
+        if (localStorage.getItem(plainKey) !== null) {
+            return readJson(plainKey, fallback);
+        }
+        return fallback;
     }
 
     function formatDate(dateInput) {
@@ -78,7 +91,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    /* State */
     let studentsData = [];
     let allMaterials = [];
 
@@ -118,6 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 allMaterials.push({
                     ...mat,
                     _materialIndex: index,
+                    _isSharedMaterial: false,
                     studentName: student.name || "Student",
                     studentEmail: student.email || ""
                 });
@@ -126,12 +139,26 @@ document.addEventListener("DOMContentLoaded", function () {
             return {
                 name: student.name || "Student",
                 email: student.email || "",
-                createdAt: student.createdAt || "",
+                createdAt: student.createdAt || student.registeredAt || "",
                 materials: safeMaterials,
                 schedules: safeSchedules,
                 results: safeResults
             };
         });
+
+        /* Include any unscoped shared materials if present and not already counted */
+        const sharedMaterials = readJson("studyMateMaterials", []);
+        if (allMaterials.length === 0 && Array.isArray(sharedMaterials) && sharedMaterials.length > 0) {
+            sharedMaterials.forEach((mat, index) => {
+                allMaterials.push({
+                    ...mat,
+                    _materialIndex: index,
+                    _isSharedMaterial: true,
+                    studentName: mat.uploadedBy || mat.studentName || "Student",
+                    studentEmail: mat.email || mat.studentEmail || "shared"
+                });
+            });
+        }
 
         if (totalStudentsEl) totalStudentsEl.textContent = String(studentsData.length);
         if (totalMaterialsEl) totalMaterialsEl.textContent = String(allMaterials.length);
@@ -142,7 +169,6 @@ document.addEventListener("DOMContentLoaded", function () {
         renderRecentMaterials(materialSearchInput ? materialSearchInput.value : "");
     }
 
-    /* Render Students Table */
     function renderStudentsTable(filterText = "") {
         if (!tableBody) return;
         const query = filterText.trim().toLowerCase();
@@ -202,7 +228,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    /* Feature 1: Render & Filter Recent Uploaded Materials */
     function renderRecentMaterials(filterText = "") {
         if (!recentMaterialsEl) return;
         const query = filterText.trim().toLowerCase();
@@ -254,6 +279,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             class="admin-delete-btn"
                             data-delete-material-email="${escapeHTML(item.studentEmail)}"
                             data-delete-material-index="${item._materialIndex}"
+                            data-delete-material-shared="${item._isSharedMaterial ? "1" : "0"}"
                             data-delete-material-title="${escapeHTML(title)}"
                             title="Delete material"
                         >
@@ -265,7 +291,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .join("");
     }
 
-    /* Feature 2: Delete Student Account & Delete Material (with Confirmation) */
     function deleteStudentAccount(email) {
         if (!email) return;
         const confirmed = window.confirm(
@@ -300,14 +325,16 @@ document.addEventListener("DOMContentLoaded", function () {
         loadDashboardData();
     }
 
-    function deleteStudentMaterial(email, index, title) {
-        if (!email || Number.isNaN(index)) return;
+    function deleteStudentMaterial(email, index, title, isShared) {
+        if (Number.isNaN(index)) return;
         const confirmed = window.confirm(
-            `Delete material "${title || "this material"}" from ${email}?`
+            `Delete material "${title || "this material"}"?`
         );
         if (!confirmed) return;
 
-        const storageKey = getStudentStorageKey(email, "studyMateMaterials");
+        const storageKey = isShared
+            ? "studyMateMaterials"
+            : getStudentStorageKey(email, "studyMateMaterials");
         const list = readJson(storageKey, []);
         if (Array.isArray(list) && index >= 0 && index < list.length) {
             list.splice(index, 1);
@@ -330,103 +357,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (recentMaterialsEl) {
         recentMaterialsEl.addEventListener("click", function (event) {
-            const delBtn = event.target.closest("[data-delete-material-email]");
+            const delBtn = event.target.closest("[data-delete-material-index]");
             if (!delBtn) return;
 
             const email = delBtn.getAttribute("data-delete-material-email");
             const index = Number(delBtn.getAttribute("data-delete-material-index"));
             const title = delBtn.getAttribute("data-delete-material-title");
-            deleteStudentMaterial(email, index, title);
+            const isShared = delBtn.getAttribute("data-delete-material-shared") === "1";
+            deleteStudentMaterial(email, index, title, isShared);
         });
     }
 
-    /* Feature 3: JSON Data Backup & Restore */
-    function backupJsonData() {
-        const snapshot = {};
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith("studyMate")) {
-                snapshot[key] = localStorage.getItem(key);
-            }
-        }
-
-        const payload = {
-            app: "StudyMate",
-            exportedAt: new Date().toISOString(),
-            data: snapshot
-        };
-
-        const blob = new Blob([JSON.stringify(payload, null, 2)], {
-            type: "application/json;charset=utf-8;"
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `studymate-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
-    }
-
-    const restoreBtn = document.getElementById("adminRestoreJsonBtn");
-    const restoreInput = document.getElementById("adminRestoreJsonInput");
-
-    ["adminBackupJsonBtn", "adminBackupJsonBtnMobile"].forEach((id) => {
-        const btn = document.getElementById(id);
-        if (btn) btn.addEventListener("click", backupJsonData);
-    });
-
-    if (restoreBtn && restoreInput) {
-        restoreBtn.addEventListener("click", function () {
-            restoreInput.click();
-        });
-
-        restoreInput.addEventListener("change", function () {
-            const file = restoreInput.files && restoreInput.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                try {
-                    const parsed = JSON.parse(String(e.target.result || "{}"));
-                    const records = parsed && parsed.data && typeof parsed.data === "object"
-                        ? parsed.data
-                        : parsed;
-
-                    const keys = Object.keys(records).filter((k) => k.startsWith("studyMate"));
-                    if (keys.length === 0) {
-                        window.alert("Invalid StudyMate JSON backup file.");
-                        return;
-                    }
-
-                    const confirmed = window.confirm(
-                        `Restore ${keys.length} StudyMate storage entries? Existing matching keys will be overwritten.`
-                    );
-                    if (!confirmed) return;
-
-                    keys.forEach((key) => {
-                        const val = records[key];
-                        localStorage.setItem(
-                            key,
-                            typeof val === "string" ? val : JSON.stringify(val)
-                        );
-                    });
-
-                    loadDashboardData();
-                    window.alert("StudyMate backup restored successfully!");
-                } catch (err) {
-                    console.error("Restore error:", err);
-                    window.alert("Failed to read JSON backup file.");
-                } finally {
-                    restoreInput.value = "";
-                }
-            };
-            reader.readAsText(file);
-        });
-    }
-
-    /* Export Students Summary to CSV */
     function exportStudentsCsv() {
         const rows = [
             ["Name", "Email", "Materials", "Schedules", "Quiz Attempts", "Created At"]
@@ -465,7 +406,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (btn) btn.addEventListener("click", exportStudentsCsv);
     });
 
-    /* Student Breakdown Modal */
     const modal = document.getElementById("studentDetailModal");
     const closeModalBtn = document.getElementById("closeStudentModal");
 
@@ -560,7 +500,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    /* Sidebar Active Link Highlight */
     const navLinks = document.querySelectorAll(".admin-nav a");
     navLinks.forEach((link) => {
         link.addEventListener("click", function () {
@@ -569,7 +508,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    /* Logout (Desktop & Mobile) */
     function handleAdminLogout() {
         localStorage.removeItem("studyMateCurrentUser");
         window.location.href = "../index.html";
@@ -580,6 +518,11 @@ document.addEventListener("DOMContentLoaded", function () {
         if (btn) btn.addEventListener("click", handleAdminLogout);
     });
 
-    /* Initial Load */
+    window.addEventListener("storage", function (event) {
+        if (!event.key || event.key.startsWith("studyMate")) {
+            loadDashboardData();
+        }
+    });
+
     loadDashboardData();
 });
