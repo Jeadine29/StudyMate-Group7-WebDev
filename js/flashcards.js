@@ -95,7 +95,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 lessonText: lessonText,
                 subject: subject || "General",
                 fileName: fileName || "Uploaded Lesson",
-                count: 8
+                count: 18
             })
         });
 
@@ -107,17 +107,20 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error(data.error || "Unable to generate flashcards.");
         }
 
-        return data.flashcards.map(function (item) {
-            return {
-                question: String(item.front || "").trim(),
-                answer: String(item.back || "").trim(),
-                sourceExcerpt: String(item.sourceExcerpt || "").trim(),
-                subject: subject || "Lesson Review",
-                fileName: fileName || "Uploaded lesson"
-            };
-        }).filter(function (card) {
-            return card.question && card.answer;
-        });
+        return data.flashcards
+            .map(function (item) {
+                return {
+                    question: String(item.front || "").trim(),
+                    answer: String(item.back || "").trim(),
+                    sourceExcerpt: String(item.sourceExcerpt || "").trim(),
+                    subject: subject || "Lesson Review",
+                    fileName: fileName || "Uploaded lesson"
+                };
+            })
+            .filter(function (card) {
+                return card.question && card.answer;
+            })
+            .slice(0, 20);
     }
 
     function createElement(tag, className, text) {
