@@ -100,7 +100,10 @@
             <!-- Mobile Quick Actions Bar (shown on <= 700px screens) -->
             <div class="admin-mobile-bar" aria-label="Mobile admin actions">
                 <button type="button" class="admin-tool-btn" id="adminExportCsvBtn">
-                    ⬇ Export CSV
+                    ⬇ CSV
+                </button>
+                <button type="button" class="admin-tool-btn" id="adminBackupJsonBtnMobile">
+                    💾 Backup
                 </button>
                 <button
                     type="button"
@@ -110,7 +113,7 @@
                     title="Switch theme"
                 >🌙</button>
                 <button type="button" class="admin-mobile-logout" id="adminMobileLogout">
-                    ↪ Log Out
+                    ↪ Out
                 </button>
             </div>
 
@@ -122,11 +125,20 @@
                     <h1>Admin Dashboard</h1>
 
                     <p class="admin-subtitle">
-                        Manage student accounts and monitor StudyMate activity.
+                        Manage student accounts, backups, and StudyMate activity.
                     </p>
                 </div>
 
-                <div class="admin-header-date" id="currentDate"></div>
+                <div class="admin-header-right">
+                    <button type="button" class="admin-tool-btn" id="adminBackupJsonBtn">
+                        💾 Backup JSON
+                    </button>
+                    <button type="button" class="admin-tool-btn" id="adminRestoreJsonBtn">
+                        📂 Restore JSON
+                    </button>
+                    <input type="file" id="adminRestoreJsonInput" accept="application/json,.json" hidden>
+                    <div class="admin-header-date" id="currentDate"></div>
+                </div>
 
             </header>
 
@@ -187,7 +199,7 @@
 
                     <div>
                         <h2>Registered Students</h2>
-                        <p>Click any student row to view detailed activity.</p>
+                        <p>Click any student row to view detailed activity, or remove test accounts.</p>
                     </div>
 
                     <div class="student-search admin-students-toolbar">
@@ -216,12 +228,13 @@
                                 <th>Schedules</th>
                                 <th>Quiz Attempts</th>
                                 <th>Account Created</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
 
                         <tbody id="studentTableBody">
                             <tr>
-                                <td colspan="6" class="table-empty">
+                                <td colspan="7" class="table-empty">
                                     Loading student accounts...
                                 </td>
                             </tr>
@@ -239,10 +252,19 @@
 
             <section id="activity" class="admin-section">
 
-                <div class="section-heading">
+                <div class="section-heading students-heading">
                     <div>
                         <h2>Recent Uploaded Materials</h2>
-                        <p>Study materials uploaded by registered students.</p>
+                        <p>Search or manage study materials uploaded by registered students.</p>
+                    </div>
+
+                    <div class="student-search">
+                        <input
+                            type="search"
+                            id="materialSearch"
+                            placeholder="Filter materials by title, subject, or student..."
+                            aria-label="Filter recent materials"
+                        >
                     </div>
                 </div>
 
