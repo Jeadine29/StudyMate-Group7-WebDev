@@ -32,7 +32,7 @@
 
         <aside class="admin-sidebar">
 
-            <a href="index.html" class="brand">
+            <a href="../index.html" class="brand">
                 <img
                     src="../assets/icons/studymate-logo.svg"
                     alt="StudyMate logo"
@@ -96,6 +96,23 @@
         </aside>
 
         <main class="admin-main">
+
+            <!-- Mobile Quick Actions Bar (shown on <= 700px screens) -->
+            <div class="admin-mobile-bar" aria-label="Mobile admin actions">
+                <button type="button" class="admin-tool-btn" id="adminExportCsvBtn">
+                    ⬇ Export CSV
+                </button>
+                <button
+                    type="button"
+                    class="theme-icon-btn"
+                    data-theme-toggle
+                    aria-label="Switch theme"
+                    title="Switch theme"
+                >🌙</button>
+                <button type="button" class="admin-mobile-logout" id="adminMobileLogout">
+                    ↪ Log Out
+                </button>
+            </div>
 
             <header class="admin-header">
 
@@ -170,16 +187,19 @@
 
                     <div>
                         <h2>Registered Students</h2>
-                        <p>View the accounts registered in StudyMate.</p>
+                        <p>Click any student row to view detailed activity.</p>
                     </div>
 
-                    <div class="student-search">
+                    <div class="student-search admin-students-toolbar">
                         <input
                             type="search"
                             id="studentSearch"
                             placeholder="Search students..."
                             aria-label="Search students"
                         >
+                        <button type="button" class="admin-tool-btn" id="adminExportCsvBtnDesktop">
+                            ⬇ Export CSV
+                        </button>
                     </div>
 
                 </div>
@@ -241,6 +261,43 @@
 
         </main>
 
+    </div>
+
+    <!-- Student Detail Breakdown Modal -->
+    <div class="admin-modal-backdrop" id="studentDetailModal" hidden>
+        <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="studentModalName">
+            <div class="admin-modal-header">
+                <div>
+                    <p class="admin-eyebrow">STUDENT BREAKDOWN</p>
+                    <h2 id="studentModalName">Student Name</h2>
+                    <small id="studentModalEmail">email@example.com</small>
+                </div>
+                <button type="button" class="admin-modal-close" id="closeStudentModal" aria-label="Close modal">✕</button>
+            </div>
+
+            <div class="admin-modal-stats">
+                <div class="admin-mini-stat">
+                    <span>Materials</span>
+                    <strong id="modalMaterialsCount">0</strong>
+                </div>
+                <div class="admin-mini-stat">
+                    <span>Schedules</span>
+                    <strong id="modalSchedulesCount">0</strong>
+                </div>
+                <div class="admin-mini-stat">
+                    <span>Quiz Attempts</span>
+                    <strong id="modalResultsCount">0</strong>
+                </div>
+            </div>
+
+            <div class="admin-modal-body">
+                <h3>Uploaded Materials</h3>
+                <ul class="admin-modal-list" id="modalMaterialsList"></ul>
+
+                <h3>Recent Quiz Attempts</h3>
+                <ul class="admin-modal-list" id="modalResultsList"></ul>
+            </div>
+        </div>
     </div>
 
 </body>
