@@ -175,18 +175,10 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        if (cards.length === 2) {
-            cards = [cards[1], cards[0]];
-            currentIndex = 0;
-            isFlipped = false;
-            isShuffled = true;
-            feedbackMessage =
-                "Swapped the 2 cards in this set. First card now: \"" + cards[0].question + "\"";
-            renderFlashcards();
-            return;
-        }
+        const previousOrderKey = cards
+            .map(function (c) { return c.question; })
+            .join("||");
 
-        const previousFirst = cards[0] ? cards[0].question : "";
         const copy = cards.slice();
 
         for (let i = copy.length - 1; i > 0; i--) {
@@ -194,9 +186,12 @@ document.addEventListener("DOMContentLoaded", function () {
             [copy[i], copy[j]] = [copy[j], copy[i]];
         }
 
-        if (copy[0] && copy[0].question === previousFirst) {
-            const swapIndex = Math.floor(Math.random() * (copy.length - 1)) + 1;
-            [copy[0], copy[swapIndex]] = [copy[swapIndex], copy[0]];
+        const newOrderKey = copy
+            .map(function (c) { return c.question; })
+            .join("||");
+
+        if (newOrderKey === previousOrderKey) {
+            [copy[0], copy[copy.length - 1]] = [copy[copy.length - 1], copy[0]];
         }
 
         cards = copy;
@@ -204,7 +199,7 @@ document.addEventListener("DOMContentLoaded", function () {
         isFlipped = false;
         isShuffled = true;
         feedbackMessage =
-            "Deck shuffled! First card now: \"" + cards[0].question + "\"";
+            "Shuffled! New order active (" + cards.length + " cards). Now starting at Card 1.";
         renderFlashcards();
     }
 
@@ -473,7 +468,17 @@ document.addEventListener("DOMContentLoaded", function () {
             wrapper.appendChild(notice);
         }
 
+        // Visual deck queue so shuffle changes are immediately visible
+        const orderPreview = createElement("div", "flashcard-status");
+        const previewItems = cards.slice(0, 6).map(function (c, idx) {
+            const marker = idx === currentIndex ? "▶ " : "";
+            return marker + "#" + (idx + 1) + " " + c.question;
+        });
+        const extraNote = cards.length > 6 ? " (+" + (cards.length - 6) + " more)" : "";
+        orderPreview.textContent = "Current Deck Order: " + previewItems.join(" | ") + extraNote;
+
         wrapper.appendChild(statusControls);
+        wrapper.appendChild(orderPreview);
 
         const source = createElement(
             "p",
