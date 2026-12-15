@@ -43,6 +43,119 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    function getStatusLabel(avgScore) {
+        if (avgScore < 60) return "Needs Review";
+        if (avgScore < 80) return "Developing";
+        return "Strong";
+    }
+
+    function collectMissedQuestions(attempts) {
+        const missed = [];
+        const seen = new Set();
+
+        attempts.forEach(function (attempt) {
+            if (!Array.isArray(attempt.questions)) return;
+            attempt.questions.forEach(function (item) {
+                if (item && item.isCorrect === false && item.question) {
+                    const key = String(item.question).trim().toLowerCase();
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        missed.push({
+                            question: String(item.question).trim(),
+                            correctAnswer: String(item.correctAnswer || "").trim()
+                        });
+                    }
+                }
+            });
+        });
+
+        return missed.slice(0, 4);
+    }
+
+    function createWeakTopicGuide(materialGroups) {
+        const keys = Object.keys(materialGroups);
+        if (!keys.length) return "";
+
+        const summaries = keys.map(function (key) {
+            const attempts = materialGroups[key];
+            const latest = attempts[attempts.length - 1];
+            const avgScore = Math.round(
+                attempts.reduce(function (sum, item) {
+                    return sum + (Number(item.percentage) || 0);
+                }, 0) / attempts.length
+            );
+
+            return {
+                key: key,
+                title: latest.materialTitle || "Untitled Material",
+                subject: latest.subject || "Uncategorized",
+                avgScore: avgScore,
+                status: getStatusLabel(avgScore),
+                missed: collectMissedQuestions(attempts)
+            };
+        });
+
+        // Sort lowest average first so weak topics appear at the top
+        summaries.sort(function (a, b) {
+            return a.avgScore - b.avgScore;
+        });
+
+        const weakest = summaries[0];
+        const focusNotice = weakest && weakest.avgScore < 80
+            ? `<p class="result-attempt-note">
+                <strong>Priority Focus:</strong> ${escapeHTML(weakest.title)} (${escapeHTML(weakest.subject)}) currently has an average score of <strong>${weakest.avgScore}%</strong> (${escapeHTML(weakest.status)}). Review its notes or flashcards before your next attempt.
+               </p>`
+            : `<p class="result-attempt-note">
+                <strong>Great Job:</strong> Your recorded subjects/materials have strong average scores. Keep practicing with flashcards or take another quiz to reinforce retention.
+               </p>`;
+
+        const itemsHTML = summaries.map(function (item) {
+            const missedHTML = item.missed.length
+                ? `<ul class="result-missed-list">
+                    ${item.missed.map(function (m) {
+                        return `<li><strong>Missed:</strong> ${escapeHTML(m.question)}${m.correctAnswer ? " — <em>Answer: " + escapeHTML(m.correctAnswer) + "</em>" : ""}</li>`;
+                    }).join("")}
+                   </ul>`
+                : `<p class="result-attempt-note">No specific missed questions recorded for this material.</p>`;
+
+            return `
+                <article class="result-progress-item">
+                    <div class="result-progress-heading">
+                        <div>
+                            <h3>${escapeHTML(item.title)}</h3>
+                            <p>${escapeHTML(item.subject)} · Status: <strong>${escapeHTML(item.status)}</strong></p>
+                        </div>
+                        <strong>Avg: ${item.avgScore}%</strong>
+                    </div>
+
+                    <div class="result-progress-track">
+                        <div class="result-progress-fill"
+                            style="width: ${Math.max(0, Math.min(100, item.avgScore))}%">
+                        </div>
+                    </div>
+
+                    ${missedHTML}
+
+                    <div class="page-actions" style="margin-top: 10px;">
+                        <a href="reviewer.html" class="btn btn-outline btn-sm">Open Reviewer</a>
+                        <a href="flashcards.html" class="btn btn-outline btn-sm">Review Flashcards</a>
+                    </div>
+                </article>
+            `;
+        }).join("");
+
+        return `
+            <section class="content-card">
+                <div class="section-heading">
+                    <h2>Subject &amp; Material Weak-Topic Guide</h2>
+                    <p>See which subjects or materials need extra study and jump straight to your review tools.</p>
+                </div>
+                ${focusNotice}
+                ${itemsHTML}
+            </section>
+        `;
+    }
+
     function createPerformancePie(results) {
         const correct = results.reduce(function (total, result) {
             return total + (Number(result.correctCount) || 0);
@@ -180,7 +293,7 @@ document.addEventListener("DOMContentLoaded", function () {
             resultContent.innerHTML = `
                 <div class="content-card empty-state">
                     <h2>No quiz results yet.</h2>
-                    <p>Complete a quiz to see your learning progress here.</p>
+                    <p>Complete a quiz to see your scores and learning progress here.</p>
                     <a href="quiz.html" class="button">Take Your First Quiz</a>
                 </div>
             `;
@@ -240,6 +353,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     <h2>${latestScore}%</h2>
                 </article>
             </section>
+
+            ${createWeakTopicGuide(materialGroups)}
 
             <section class="content-card result-chart-card">
                 <div class="section-heading">
