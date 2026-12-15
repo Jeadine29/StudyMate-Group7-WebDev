@@ -69,24 +69,33 @@
             <h1>My Study Schedule</h1>
 
             <p>
-                Organize your subjects and manage your weekly study activities.
+                Organize your class hours and plan dedicated study sessions to guide your review time.
             </p>
         </div>
 
         <section class="content-card">
 
-            <h2>Add a Study Activity</h2>
+            <h2>Add a Class or Study Session</h2>
 
             <form id="scheduleForm" class="form-stack">
 
+                <label for="scheduleType">
+                    Schedule Type
+
+                    <select id="scheduleType" name="scheduleType">
+                        <option value="Class" selected>Class Schedule</option>
+                        <option value="Study">Study Session (Study Time Guide)</option>
+                    </select>
+                </label>
+
                 <label for="scheduleSubject">
-                    Subject or Activity
+                    Subject or Study Activity
 
                     <input
                         type="text"
                         id="scheduleSubject"
                         name="subject"
-                        placeholder="Example: Computer Programming 1"
+                        placeholder="Example: Computer Programming 1 or Review Flashcards"
                         required
                     >
                 </label>
@@ -97,7 +106,7 @@
                         for="dayDropdownButton"
                         class="day-selection-label"
                     >
-                        Class Days
+                        Schedule Days
                     </label>
 
                     <div class="multi-select" id="dayMultiSelect">
@@ -110,7 +119,7 @@
                             aria-controls="dayDropdownOptions"
                         >
                             <span id="selectedDaysText">
-                                Select class days
+                                Select days
                             </span>
 
                             <span class="dropdown-arrow" aria-hidden="true">
@@ -163,7 +172,7 @@
                     </div>
 
                     <small class="day-selection-hint">
-                        Select one or more days for your activity.
+                        Select one or more days for your class or study time.
                     </small>
 
                 </div>
@@ -195,13 +204,13 @@
                 </div>
 
                 <label for="scheduleLocation">
-                    Room / Location
+                    Room / Study Location
 
                     <input
                         type="text"
                         id="scheduleLocation"
                         name="location"
-                        placeholder="Example: Room 530"
+                        placeholder="Example: Room 530 (or Library / Home for Study)"
                     >
                 </label>
 
@@ -222,14 +231,14 @@
                 <h2>Weekly Timetable</h2>
 
                 <p>
-                    Your weekly class schedule will automatically appear here.
+                    Your weekly class and study schedule will automatically appear here.
                 </p>
             </div>
 
             <div id="weeklyTimetable">
                 <div class="empty-state">
                     <h3>No timetable available</h3>
-                    <p>Add your subjects and schedules to get started.</p>
+                    <p>Add your classes and study sessions to get started.</p>
                 </div>
             </div>
 
@@ -253,6 +262,26 @@
             © 2026 StudyMate | STUDY • FOCUS • LEARN
         </div>
     </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const typeSelect = document.getElementById("scheduleType");
+            const subjectInput = document.getElementById("scheduleSubject");
+            const locationInput = document.getElementById("scheduleLocation");
+
+            if (!typeSelect || !subjectInput || !locationInput) return;
+
+            typeSelect.addEventListener("change", function () {
+                if (typeSelect.value === "Study") {
+                    subjectInput.placeholder = "Example: Review Web Dev Notes or Practice Quiz";
+                    locationInput.placeholder = "Example: Library, Home, or Study Desk (optional)";
+                } else {
+                    subjectInput.placeholder = "Example: Computer Programming 1";
+                    locationInput.placeholder = "Example: Room 530";
+                }
+            });
+        });
+    </script>
 
 </body>
 </html>
