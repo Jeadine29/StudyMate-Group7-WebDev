@@ -126,7 +126,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         if (!response.ok || !data.success || !Array.isArray(data.questions)) {
-            throw new Error(data.error || "Unable to generate quiz.");
+            throw new Error(data.error || "Unable to generate quiz. Please try again later.");
         }
 
         return data.questions
@@ -324,14 +324,35 @@ document.addEventListener("DOMContentLoaded", function () {
         previewContent.appendChild(startButton);
     }
 
+    function renderQuizRetryState(message, reviewer, file, attemptNumber) {
+        previewContent.innerHTML = "";
+
+        const msgEl = document.createElement("p");
+        msgEl.textContent = message || "Unable to generate quiz. Please try again later.";
+        previewContent.appendChild(msgEl);
+
+        const retryButton = document.createElement("button");
+        retryButton.type = "button";
+        retryButton.className = "button";
+        retryButton.textContent = "Generate Quiz";
+        retryButton.addEventListener("click", function () {
+            loadQuizQuestions(reviewer, file, attemptNumber);
+        });
+        previewContent.appendChild(retryButton);
+    }
+
     async function loadQuizQuestions(reviewer, file, attemptNumber) {
         if (isGeneratingQuestions) return;
 
         const lessonText = buildLessonText(reviewer, file);
 
         if (!lessonText || lessonText.trim().length < 80) {
-            previewContent.innerHTML =
-                "<p>This material does not have enough lesson text to generate a quiz.</p>";
+            renderQuizRetryState(
+                "This material does not have enough lesson text to generate a quiz.",
+                reviewer,
+                file,
+                attemptNumber
+            );
             return;
         }
 
@@ -347,8 +368,12 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (!generated.length) {
-                previewContent.innerHTML =
-                    "<p>No quiz questions could be generated from this lesson.</p>";
+                renderQuizRetryState(
+                    "No quiz questions could be generated from this lesson.",
+                    reviewer,
+                    file,
+                    attemptNumber
+                );
                 return;
             }
 
@@ -358,8 +383,12 @@ document.addEventListener("DOMContentLoaded", function () {
             currentQuestion = 0;
             renderQuestion();
         } catch (error) {
-            previewContent.innerHTML =
-                "<p>" + escapeHTML(error.message || "Unable to generate quiz.") + "</p>";
+            renderQuizRetryState(
+                error.message || "Unable to generate quiz. Please try again later.",
+                reviewer,
+                file,
+                attemptNumber
+            );
         } finally {
             isGeneratingQuestions = false;
         }
