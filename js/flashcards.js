@@ -361,7 +361,6 @@ document.addEventListener("DOMContentLoaded", function () {
             " | Still Learning: " + learningCards.length +
             " | Total Set: " + allCards.length;
 
-        // Only 4 action buttons: I Know This, Still Learning, Shuffle Cards, Generate New Flashcards
         const statusControls = createElement("div", "flashcard-action-buttons");
 
         const knownButton = createElement("button", "btn btn-outline", "I Know This");
@@ -417,21 +416,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         wrapper.appendChild(statusControls);
-
-        const orderBox = createElement("div", "flashcard-status");
-        const orderItems = cards.map(function (c, idx) {
-            const prefix = idx === currentIndex ? "[Active] " : "";
-            return prefix + "#" + (idx + 1) + ": " + c.question;
-        });
-        orderBox.textContent = "Deck Order: " + orderItems.join("  •  ");
-        wrapper.appendChild(orderBox);
-
-        const source = createElement(
-            "p",
-            "flashcard-status",
-            "Source: " + (cards[currentIndex].fileName || "Uploaded lesson")
-        );
-        wrapper.appendChild(source);
 
         flashcardContent.appendChild(wrapper);
     }
