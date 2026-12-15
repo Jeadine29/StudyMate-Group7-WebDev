@@ -653,9 +653,7 @@
     font-size: 12px;
 }
 
-/* =========================================================
-   Admin Dark Mode Overrides
-   ========================================================= */
+/* Admin Dark Mode Overrides */
 
 [data-theme="dark"] .admin-body,
 [data-theme="dark"] .admin-layout,
@@ -957,5 +955,49 @@
     [data-theme="dark"] .admin-mobile-bar {
         background: #1c1933 !important;
         border-color: #2e2a4d !important;
+    }
+}
+
+/* Backup/Restore Header Bar, Material Filter & Delete Actions */
+
+.admin-header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.admin-delete-btn {
+    border: 1px solid rgba(220, 85, 85, 0.25);
+    background: #fff0f0;
+    color: #dc5555;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-delete-btn:hover {
+    background: #ffe1e1;
+    border-color: rgba(220, 85, 85, 0.45);
+}
+
+[data-theme="dark"] .admin-delete-btn {
+    background: rgba(229, 72, 77, 0.16) !important;
+    border-color: rgba(255, 123, 128, 0.28) !important;
+    color: #ff7b80 !important;
+}
+
+[data-theme="dark"] .admin-delete-btn:hover {
+    background: rgba(229, 72, 77, 0.28) !important;
+}
+
+@media (max-width: 700px) {
+    .admin-header-right {
+        width: 100%;
     }
 }
