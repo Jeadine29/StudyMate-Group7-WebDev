@@ -28,6 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let learningCards = [];
     let isStillLearningOnly = false;
     let isShuffled = false;
+    let shuffleCount = 0;
     let feedbackMessage = "";
     let currentLessonContext = {
         lessonText: "",
@@ -198,8 +199,9 @@ document.addEventListener("DOMContentLoaded", function () {
         currentIndex = 0;
         isFlipped = false;
         isShuffled = true;
+        shuffleCount += 1;
         feedbackMessage =
-            "Shuffled! New order active (" + cards.length + " cards). Now starting at Card 1.";
+            "Shuffle #" + shuffleCount + " applied! Card #1 is now: \"" + cards[0].question + "\"";
         renderFlashcards();
     }
 
@@ -240,6 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
             learningCards = [];
             isStillLearningOnly = false;
             isShuffled = false;
+            shuffleCount = 0;
             feedbackMessage = "New flashcard set generated (" + cards.length + " cards).";
             renderFlashcards();
         } catch (error) {
@@ -296,8 +299,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const info = createElement("div", "flashcard-info");
 
         const modeTags = [];
-        if (isStillLearningOnly) modeTags.push("Still Learning Only");
-        if (isShuffled) modeTags.push("Shuffled");
+        if (isStillLearningOnly) modeTags.push("Weak Cards Filter");
+        if (isShuffled) modeTags.push("Shuffled (#" + shuffleCount + ")");
         const tagText = modeTags.length ? " · " + modeTags.join(" · ") : "";
 
         const subject = createElement(
@@ -389,13 +392,10 @@ document.addEventListener("DOMContentLoaded", function () {
         controls.appendChild(nextButton);
 
         const status = createElement("div", "flashcard-status");
-        function updateStatus() {
-            status.textContent =
-                "Known: " + knownCards.length +
-                " | Still Learning: " + learningCards.length +
-                " | Total Set: " + allCards.length;
-        }
-        updateStatus();
+        status.textContent =
+            "Known: " + knownCards.length +
+            " | Still Learning: " + learningCards.length +
+            " | Total Set: " + allCards.length;
 
         const statusControls = createElement("div", "flashcard-action-buttons");
 
@@ -411,6 +411,7 @@ document.addEventListener("DOMContentLoaded", function () {
             renderFlashcards();
         });
 
+        // Single "Still Learning" button to mark current card
         const learningButton = createElement("button", "btn btn-outline", "Still Learning");
         learningButton.type = "button";
         learningButton.addEventListener("click", function () {
@@ -427,15 +428,16 @@ document.addEventListener("DOMContentLoaded", function () {
         shuffleButton.type = "button";
         shuffleButton.addEventListener("click", shuffleCurrentDeck);
 
-        const stillLearningModeButton = createElement(
+        // Distinct filter toggle button (not named "Still Learning" so it doesn't look duplicated)
+        const filterWeakButton = createElement(
             "button",
             "btn btn-outline",
             isStillLearningOnly
                 ? "Show All Cards (" + allCards.length + ")"
-                : "Review Still Learning Only (" + learningCards.length + ")"
+                : "Filter Weak Cards (" + learningCards.length + ")"
         );
-        stillLearningModeButton.type = "button";
-        stillLearningModeButton.addEventListener("click", function () {
+        filterWeakButton.type = "button";
+        filterWeakButton.addEventListener("click", function () {
             if (isStillLearningOnly) {
                 showAllCardsMode();
             } else {
@@ -454,7 +456,7 @@ document.addEventListener("DOMContentLoaded", function () {
         statusControls.appendChild(knownButton);
         statusControls.appendChild(learningButton);
         statusControls.appendChild(shuffleButton);
-        statusControls.appendChild(stillLearningModeButton);
+        statusControls.appendChild(filterWeakButton);
         statusControls.appendChild(generateNewButton);
 
         wrapper.appendChild(info);
@@ -468,17 +470,16 @@ document.addEventListener("DOMContentLoaded", function () {
             wrapper.appendChild(notice);
         }
 
-        // Visual deck queue so shuffle changes are immediately visible
-        const orderPreview = createElement("div", "flashcard-status");
-        const previewItems = cards.slice(0, 6).map(function (c, idx) {
-            const marker = idx === currentIndex ? "▶ " : "";
-            return marker + "#" + (idx + 1) + " " + c.question;
-        });
-        const extraNote = cards.length > 6 ? " (+" + (cards.length - 6) + " more)" : "";
-        orderPreview.textContent = "Current Deck Order: " + previewItems.join(" | ") + extraNote;
-
         wrapper.appendChild(statusControls);
-        wrapper.appendChild(orderPreview);
+
+        // Live Deck Order list so shuffle changes are immediately visible
+        const orderBox = createElement("div", "flashcard-status");
+        const orderItems = cards.map(function (c, idx) {
+            const prefix = idx === currentIndex ? "[Active] " : "";
+            return prefix + "#" + (idx + 1) + ": " + c.question;
+        });
+        orderBox.textContent = "Deck Order: " + orderItems.join("  •  ");
+        wrapper.appendChild(orderBox);
 
         const source = createElement(
             "p",
@@ -510,11 +511,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
         card.appendChild(restartButton);
 
-        if (learningCards.length > 0) {
+        if (learningCards.length > 0 && !isStillLearningOnly) {
             const reviewWeakButton = createElement(
                 "button",
                 "btn btn-outline",
-                "Review Still Learning Only (" + learningCards.length + ")"
+                "Filter Weak Cards (" + learningCards.length + ")"
             );
             reviewWeakButton.type = "button";
             reviewWeakButton.addEventListener("click", function () {
@@ -527,7 +528,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const allCardsButton = createElement(
                 "button",
                 "btn btn-outline",
-                "Back to All Cards (" + allCards.length + ")"
+                "Show All Cards (" + allCards.length + ")"
             );
             allCardsButton.type = "button";
             allCardsButton.addEventListener("click", showAllCardsMode);
@@ -611,6 +612,7 @@ document.addEventListener("DOMContentLoaded", function () {
             learningCards = [];
             isStillLearningOnly = false;
             isShuffled = false;
+            shuffleCount = 0;
             feedbackMessage = "";
             renderFlashcards();
         } catch (error) {
