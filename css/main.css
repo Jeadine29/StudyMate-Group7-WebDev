@@ -3500,3 +3500,26 @@ iframe {
     border-color: var(--primary, #6c5ce7);
     box-shadow: 0 6px 18px -6px rgba(108, 92, 231, 0.45);
 }
+
+/* Proper spacing inside Quiz Lesson Overview card */
+#quizPreviewContent > h3 {
+    margin-bottom: 10px;
+    line-height: 1.3;
+}
+
+#quizPreviewContent > p {
+    margin-bottom: 12px;
+    line-height: 1.65;
+    color: var(--muted, #64748b);
+}
+
+#quizPreviewContent > p:last-of-type {
+    margin-bottom: 18px;
+    font-weight: 500;
+}
+
+#quizPreviewContent > button,
+#quizPreviewContent > a.button,
+#closeQuizPreview {
+    margin-top: 6px;
+}
