@@ -3432,3 +3432,71 @@ iframe {
         border-radius: 10px;
     }
 }
+
+/* White default -> Violet on hover / active / selected (Flashcards & Quiz) */
+.flashcard-controls .btn,
+.flashcard-controls button,
+.flashcard-action-buttons .btn,
+.flashcard-action-buttons button,
+.flashcard-study .btn,
+.flashcard-study button,
+#quizPreviewContent .quiz-controls button,
+#quizPreviewContent .quiz-controls a,
+#quizPreviewContent .quiz-action-buttons button,
+#quizPreviewContent .quiz-action-buttons a,
+#quizPreviewContent .quiz-options .quiz-option,
+.quiz-controls .btn,
+.quiz-action-buttons .btn,
+.quiz-options .quiz-option {
+    background: #ffffff;
+    background-image: none;
+    color: var(--primary, #6c5ce7);
+    border: 1.5px solid var(--border, #dcd8ee);
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.flashcard-controls .btn:hover,
+.flashcard-controls button:hover,
+.flashcard-action-buttons .btn:hover,
+.flashcard-action-buttons button:hover,
+.flashcard-study .btn:hover,
+.flashcard-study button:hover,
+#quizPreviewContent .quiz-controls button:hover,
+#quizPreviewContent .quiz-controls a:hover,
+#quizPreviewContent .quiz-action-buttons button:hover,
+#quizPreviewContent .quiz-action-buttons a:hover,
+#quizPreviewContent .quiz-options .quiz-option:hover,
+.quiz-controls .btn:hover,
+.quiz-action-buttons .btn:hover,
+.quiz-options .quiz-option:hover {
+    background: var(--primary, #6c5ce7);
+    background-image: var(--gradient-primary, linear-gradient(135deg, #6c5ce7, #8c7cff));
+    color: #ffffff;
+    border-color: var(--primary, #6c5ce7);
+    box-shadow: 0 6px 18px -6px rgba(108, 92, 231, 0.45);
+}
+
+.flashcard-controls .btn:active,
+.flashcard-controls button:active,
+.flashcard-action-buttons .btn:active,
+.flashcard-action-buttons button:active,
+.flashcard-study .btn:active,
+.flashcard-study button:active,
+.flashcard-action-buttons button.is-active,
+.flashcard-action-buttons .btn.is-active,
+#quizPreviewContent .quiz-controls button:active,
+#quizPreviewContent .quiz-controls a:active,
+#quizPreviewContent .quiz-action-buttons button:active,
+#quizPreviewContent .quiz-action-buttons a:active,
+#quizPreviewContent .quiz-options .quiz-option:active,
+#quizPreviewContent .quiz-options .quiz-option.selected,
+.quiz-controls .btn:active,
+.quiz-action-buttons .btn:active,
+.quiz-options .quiz-option:active,
+.quiz-options .quiz-option.selected {
+    background: var(--primary, #6c5ce7);
+    background-image: var(--gradient-primary, linear-gradient(135deg, #6c5ce7, #8c7cff));
+    color: #ffffff;
+    border-color: var(--primary, #6c5ce7);
+    box-shadow: 0 6px 18px -6px rgba(108, 92, 231, 0.45);
+}
