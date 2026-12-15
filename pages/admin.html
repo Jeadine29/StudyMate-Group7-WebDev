@@ -100,10 +100,7 @@
             <!-- Mobile Quick Actions Bar (shown on <= 700px screens) -->
             <div class="admin-mobile-bar" aria-label="Mobile admin actions">
                 <button type="button" class="admin-tool-btn" id="adminExportCsvBtn">
-                    ⬇ CSV
-                </button>
-                <button type="button" class="admin-tool-btn" id="adminBackupJsonBtnMobile">
-                    💾 Backup
+                    ⬇ Export CSV
                 </button>
                 <button
                     type="button"
@@ -113,7 +110,7 @@
                     title="Switch theme"
                 >🌙</button>
                 <button type="button" class="admin-mobile-logout" id="adminMobileLogout">
-                    ↪ Out
+                    ↪ Log Out
                 </button>
             </div>
 
@@ -125,20 +122,11 @@
                     <h1>Admin Dashboard</h1>
 
                     <p class="admin-subtitle">
-                        Manage student accounts, backups, and StudyMate activity.
+                        Manage student accounts and monitor StudyMate activity.
                     </p>
                 </div>
 
-                <div class="admin-header-right">
-                    <button type="button" class="admin-tool-btn" id="adminBackupJsonBtn">
-                        💾 Backup JSON
-                    </button>
-                    <button type="button" class="admin-tool-btn" id="adminRestoreJsonBtn">
-                        📂 Restore JSON
-                    </button>
-                    <input type="file" id="adminRestoreJsonInput" accept="application/json,.json" hidden>
-                    <div class="admin-header-date" id="currentDate"></div>
-                </div>
+                <div class="admin-header-date" id="currentDate"></div>
 
             </header>
 
