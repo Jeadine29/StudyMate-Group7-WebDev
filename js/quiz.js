@@ -39,7 +39,9 @@ document.addEventListener("DOMContentLoaded", function () {
     let userAnswers = {};
     let currentQuestion = 0;
     let selectedReviewer = null;
+    let selectedFile = null;
     let currentAttemptNumber = 0;
+    let isGeneratingQuestions = false;
 
     function getUploadedFiles() {
         const files = STUDYMATE.getUserData("studyMateFiles", []);
@@ -315,18 +317,16 @@ document.addEventListener("DOMContentLoaded", function () {
             startButton.textContent =
                 "Start Quiz (Attempt " + (attempts + 1) + " of " + MAX_ATTEMPTS + ")";
             startButton.addEventListener("click", function () {
-                startQuiz(reviewer, file);
+                startQuiz(reviewer, file, attempts + 1);
             });
         }
 
         previewContent.appendChild(startButton);
     }
 
-    async function startQuiz(reviewer, file) {
-        const attempts = getAttemptCount(reviewer);
-        if (attempts >= MAX_ATTEMPTS) return;
+    async function loadQuizQuestions(reviewer, file, attemptNumber) {
+        if (isGeneratingQuestions) return;
 
-        currentAttemptNumber = attempts + 1;
         const lessonText = buildLessonText(reviewer, file);
 
         if (!lessonText || lessonText.trim().length < 80) {
@@ -335,29 +335,42 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        isGeneratingQuestions = true;
         previewContent.innerHTML =
-            "<p>Generating lesson-grounded quiz questions...</p>";
+            "<p>Generating new lesson-grounded quiz questions...</p>";
 
         try {
-            currentQuiz = await fetchAIQuiz(
+            const generated = await fetchAIQuiz(
                 lessonText,
-                selectedReviewer.subject,
-                selectedReviewer.title
+                reviewer.subject,
+                reviewer.title
             );
 
-            if (!currentQuiz.length) {
+            if (!generated.length) {
                 previewContent.innerHTML =
                     "<p>No quiz questions could be generated from this lesson.</p>";
                 return;
             }
 
+            currentAttemptNumber = attemptNumber;
+            currentQuiz = generated;
             userAnswers = {};
             currentQuestion = 0;
             renderQuestion();
         } catch (error) {
             previewContent.innerHTML =
                 "<p>" + escapeHTML(error.message || "Unable to generate quiz.") + "</p>";
+        } finally {
+            isGeneratingQuestions = false;
         }
+    }
+
+    async function startQuiz(reviewer, file, targetAttempt) {
+        const attempts = getAttemptCount(reviewer);
+        if (attempts >= MAX_ATTEMPTS) return;
+
+        const nextAttempt = targetAttempt || attempts + 1;
+        await loadQuizQuestions(reviewer, file, nextAttempt);
     }
 
     function renderQuestion() {
@@ -367,7 +380,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const selectedOption = userAnswers[currentQuestion] || "";
 
         previewContent.innerHTML = `
-            <p><strong>Question ${currentQuestion + 1} of ${currentQuiz.length}</strong></p>
+            <p><strong>Attempt ${currentAttemptNumber} of ${MAX_ATTEMPTS} · Question ${currentQuestion + 1} of ${currentQuiz.length}</strong></p>
             <h3>${escapeHTML(q.question)}</h3>
             <div class="quiz-options">
                 ${q.options
@@ -396,6 +409,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         ? '<button type="button" id="nextQuestionBtn" class="button">Next</button>'
                         : '<button type="button" id="submitQuizBtn" class="button">Submit Quiz</button>'
                 }
+                <button type="button" id="generateNewSetBtn" class="button button-outline">
+                    Generate New Set
+                </button>
             </div>
         `;
 
@@ -429,6 +445,14 @@ document.addEventListener("DOMContentLoaded", function () {
         if (submitBtn) {
             submitBtn.addEventListener("click", finishQuiz);
         }
+
+        const newSetBtn = previewContent.querySelector("#generateNewSetBtn");
+        if (newSetBtn) {
+            newSetBtn.addEventListener("click", function () {
+                if (!selectedReviewer || !selectedFile) return;
+                loadQuizQuestions(selectedReviewer, selectedFile, currentAttemptNumber);
+            });
+        }
     }
 
     function finishQuiz() {
@@ -447,8 +471,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         saveQuizResult(correctCount, totalQuestions, percentage);
 
+        const attemptsUsed = getAttemptCount(selectedReviewer);
+        const remainingAttempts = Math.max(0, MAX_ATTEMPTS - attemptsUsed);
+
         previewContent.innerHTML = `
             <h3>Quiz Score: ${correctCount} / ${totalQuestions} (${percentage}%)</h3>
+            <p><small>Attempt ${currentAttemptNumber} of ${MAX_ATTEMPTS} recorded · ${remainingAttempts} attempt(s) remaining</small></p>
             <div>
                 ${currentQuiz
                     .map(function (q, index) {
@@ -466,10 +494,23 @@ document.addEventListener("DOMContentLoaded", function () {
                     .join("")}
             </div>
             <div class="quiz-action-buttons">
+                ${
+                    remainingAttempts > 0
+                        ? '<button type="button" id="nextAttemptBtn" class="button">New Attempt (' + (attemptsUsed + 1) + ' of ' + MAX_ATTEMPTS + ')</button>'
+                        : ''
+                }
                 <a href="results.html" class="button">View My Results</a>
                 <button type="button" id="backToListBtn" class="button button-outline">Back to Materials</button>
             </div>
         `;
+
+        const nextAttemptBtn = previewContent.querySelector("#nextAttemptBtn");
+        if (nextAttemptBtn) {
+            nextAttemptBtn.addEventListener("click", function () {
+                if (!selectedReviewer || !selectedFile) return;
+                startQuiz(selectedReviewer, selectedFile, attemptsUsed + 1);
+            });
+        }
 
         const backBtn = previewContent.querySelector("#backToListBtn");
         if (backBtn) {
@@ -481,6 +522,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const item = availableMaterials[index];
         if (!item || !item.reviewer) return;
 
+        selectedFile = item.file;
         selectedReviewer = {
             ...item.reviewer,
             fileId: item.file.id,
