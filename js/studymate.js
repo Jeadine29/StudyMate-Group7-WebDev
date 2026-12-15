@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const title = String(opts.title || "Notice");
         const type = opts.type || "info";
-        const buttonText = String(opts.buttonText || "Continue");
+        const buttonText = String(opts.buttonText || "OK");
         const autoCloseMs = Number(opts.autoCloseMs || 0);
         const onClose = typeof opts.onClose === "function" ? opts.onClose : null;
 
@@ -178,9 +178,21 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!raw) return;
             sessionStorage.removeItem(FLASH_MODAL_KEY);
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.message) {
-                showCenterModal(parsed);
-            }
+            if (!parsed || !parsed.message) return;
+
+            const redirectUrl = parsed.redirectUrl || "";
+            showCenterModal({
+                title: parsed.title,
+                message: parsed.message,
+                type: parsed.type,
+                buttonText: parsed.buttonText,
+                autoCloseMs: parsed.autoCloseMs || 0,
+                onClose: redirectUrl
+                    ? function () {
+                        window.location.href = redirectUrl;
+                    }
+                    : null
+            });
         } catch (error) {
             console.error("Consume flash modal error:", error);
         }
@@ -459,14 +471,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 role: "student"
             })) return;
 
-            setFlashModal({
+            showCenterModal({
                 title: "Registration Complete",
                 message: "Welcome to StudyMate, " + newUser.name + "! Your account is ready.",
                 type: "success",
                 buttonText: "Go to Dashboard",
-                autoCloseMs: 2200
+                onClose: function () {
+                    window.location.href = "dashboard.html";
+                }
             });
-            window.location.href = "dashboard.html";
         });
     }
 
@@ -504,14 +517,15 @@ document.addEventListener("DOMContentLoaded", function () {
                     role: "admin"
                 });
 
-                setFlashModal({
+                showCenterModal({
                     title: "Admin Login Successful",
                     message: "Welcome back, " + ADMIN_NAME + "!",
                     type: "success",
                     buttonText: "Continue",
-                    autoCloseMs: 2200
+                    onClose: function () {
+                        window.location.href = "admin.html";
+                    }
                 });
-                window.location.href = "admin.html";
                 return;
             }
 
@@ -540,16 +554,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 role: account.role || "student"
             });
 
-            setFlashModal({
+            const targetPage = account.role === "admin"
+                ? "admin.html"
+                : "dashboard.html";
+
+            showCenterModal({
                 title: "Login Successful",
                 message: "Welcome back, " + account.name + "! Ready to study?",
                 type: "success",
                 buttonText: "Continue",
-                autoCloseMs: 2200
+                onClose: function () {
+                    window.location.href = targetPage;
+                }
             });
-            window.location.href = account.role === "admin"
-                ? "admin.html"
-                : "dashboard.html";
         });
     }
 
@@ -573,14 +590,15 @@ document.addEventListener("DOMContentLoaded", function () {
             const farewellName = activeUser && activeUser.name ? activeUser.name : "Student";
 
             localStorage.removeItem("studyMateCurrentUser");
-            setFlashModal({
+            showCenterModal({
                 title: "Logged Out",
                 message: "See you soon, " + farewellName + ". You have been logged out.",
                 type: "info",
                 buttonText: "OK",
-                autoCloseMs: 2000
+                onClose: function () {
+                    window.location.href = "../index.html";
+                }
             });
-            window.location.href = "../index.html";
         });
     });
 
