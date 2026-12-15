@@ -90,6 +90,101 @@
 })();
 
 document.addEventListener("DOMContentLoaded", function () {
+    const FLASH_MODAL_KEY = "studyMateFlashModal";
+
+    /* Personalized Center Modal helpers */
+
+    function showCenterModal(options) {
+        const opts = options || {};
+        const message = String(opts.message || "").trim();
+        if (!message) return;
+
+        const title = String(opts.title || "Notice");
+        const type = opts.type || "info";
+        const buttonText = String(opts.buttonText || "Continue");
+        const autoCloseMs = Number(opts.autoCloseMs || 0);
+        const onClose = typeof opts.onClose === "function" ? opts.onClose : null;
+
+        const existing = document.querySelector(".sm-modal-backdrop");
+        if (existing) existing.remove();
+
+        const backdrop = document.createElement("div");
+        backdrop.className = "sm-modal-backdrop is-" + type;
+        backdrop.setAttribute("role", "dialog");
+        backdrop.setAttribute("aria-modal", "true");
+
+        const modal = document.createElement("div");
+        modal.className = "sm-center-modal";
+
+        const icon = document.createElement("div");
+        icon.className = "sm-modal-icon";
+        icon.textContent = type === "success" ? "✓" : type === "warning" ? "!" : "i";
+
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+
+        const body = document.createElement("p");
+        body.textContent = message;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sm-modal-btn";
+        btn.textContent = buttonText;
+
+        let closed = false;
+        function closeModal() {
+            if (closed) return;
+            closed = true;
+            backdrop.classList.remove("is-visible");
+            setTimeout(function () {
+                backdrop.remove();
+                if (onClose) onClose();
+            }, 180);
+        }
+
+        btn.addEventListener("click", closeModal);
+        backdrop.addEventListener("click", function (e) {
+            if (e.target === backdrop) closeModal();
+        });
+
+        modal.appendChild(icon);
+        modal.appendChild(heading);
+        modal.appendChild(body);
+        modal.appendChild(btn);
+        backdrop.appendChild(modal);
+        document.body.appendChild(backdrop);
+
+        requestAnimationFrame(function () {
+            backdrop.classList.add("is-visible");
+            btn.focus();
+        });
+
+        if (autoCloseMs > 0) {
+            setTimeout(closeModal, autoCloseMs);
+        }
+    }
+
+    function setFlashModal(options) {
+        try {
+            sessionStorage.setItem(FLASH_MODAL_KEY, JSON.stringify(options || {}));
+        } catch (error) {
+            console.error("Flash modal error:", error);
+        }
+    }
+
+    function consumeFlashModal() {
+        try {
+            const raw = sessionStorage.getItem(FLASH_MODAL_KEY);
+            if (!raw) return;
+            sessionStorage.removeItem(FLASH_MODAL_KEY);
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.message) {
+                showCenterModal(parsed);
+            }
+        } catch (error) {
+            console.error("Consume flash modal error:", error);
+        }
+    }
 
     /* Storage helpers */
 
@@ -109,7 +204,12 @@ document.addEventListener("DOMContentLoaded", function () {
             return true;
         } catch (error) {
             console.error("Unable to save data:", error);
-            alert("Unable to save data. Browser storage may be full.");
+            showCenterModal({
+                title: "Storage Full",
+                message: "Unable to save data. Browser storage may be full.",
+                type: "warning",
+                buttonText: "OK"
+            });
             return false;
         }
     }
@@ -178,14 +278,24 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!file) return;
 
             if (!file.type.startsWith("image/")) {
-                alert("Please select a valid image file (JPG, PNG, or WEBP).");
+                showCenterModal({
+                    title: "Invalid File",
+                    message: "Please select a valid image file (JPG, PNG, or WEBP).",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 fileInput.value = "";
                 return;
             }
 
             const maxBytes = 1.5 * 1024 * 1024;
             if (file.size > maxBytes) {
-                alert("Please choose an image smaller than 1.5 MB.");
+                showCenterModal({
+                    title: "File Too Large",
+                    message: "Please choose an image smaller than 1.5 MB.",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 fileInput.value = "";
                 return;
             }
@@ -195,6 +305,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 const dataUrl = String(reader.result || "");
                 if (saveUserData("studyMateAvatar", dataUrl)) {
                     loadUserAvatar();
+                    showCenterModal({
+                        title: "Profile Updated",
+                        message: "Your profile photo has been updated.",
+                        type: "success",
+                        buttonText: "Awesome",
+                        autoCloseMs: 1800
+                    });
                 }
             };
             reader.readAsDataURL(file);
@@ -211,7 +328,10 @@ document.addEventListener("DOMContentLoaded", function () {
         saveUserData,
         escapeHTML,
         applyTheme: window.StudyMateTheme.applyTheme,
-        loadUserAvatar
+        loadUserAvatar,
+        showCenterModal,
+        setFlashModal,
+        consumeFlashModal
     });
 
     /* Admin account */
@@ -273,12 +393,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 .namedItem("confirmPassword")?.value;
 
             if (!fullName || !email || !password) {
-                alert("Please complete all required fields.");
+                showCenterModal({
+                    title: "Missing Information",
+                    message: "Please complete all required fields.",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 return;
             }
 
             if (password.length < 6) {
-                alert("Password must be at least 6 characters.");
+                showCenterModal({
+                    title: "Weak Password",
+                    message: "Password must be at least 6 characters.",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 return;
             }
 
@@ -286,7 +416,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 confirmPassword !== undefined &&
                 password !== confirmPassword
             ) {
-                alert("Passwords do not match.");
+                showCenterModal({
+                    title: "Password Mismatch",
+                    message: "Passwords do not match.",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 return;
             }
 
@@ -297,7 +432,12 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (existingUser) {
-                alert("This email is already registered.");
+                showCenterModal({
+                    title: "Email Already Registered",
+                    message: "This email is already registered.",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 return;
             }
 
@@ -319,7 +459,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 role: "student"
             })) return;
 
-            alert("Registration successful!");
+            setFlashModal({
+                title: "Registration Complete",
+                message: "Welcome to StudyMate, " + newUser.name + "! Your account is ready.",
+                type: "success",
+                buttonText: "Go to Dashboard",
+                autoCloseMs: 2200
+            });
             window.location.href = "dashboard.html";
         });
     }
@@ -339,7 +485,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 .namedItem("password")?.value;
 
             if (!email || !password) {
-                alert("Please enter your email and password.");
+                showCenterModal({
+                    title: "Missing Credentials",
+                    message: "Please enter your email and password.",
+                    type: "warning",
+                    buttonText: "OK"
+                });
                 return;
             }
 
@@ -353,7 +504,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     role: "admin"
                 });
 
-                alert("Admin login successful!");
+                setFlashModal({
+                    title: "Admin Login Successful",
+                    message: "Welcome back, " + ADMIN_NAME + "!",
+                    type: "success",
+                    buttonText: "Continue",
+                    autoCloseMs: 2200
+                });
                 window.location.href = "admin.html";
                 return;
             }
@@ -368,7 +525,12 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (!account) {
-                alert("Incorrect email or password.");
+                showCenterModal({
+                    title: "Login Failed",
+                    message: "Incorrect email or password.",
+                    type: "warning",
+                    buttonText: "Try Again"
+                });
                 return;
             }
 
@@ -378,7 +540,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 role: account.role || "student"
             });
 
-            alert("Login successful!");
+            setFlashModal({
+                title: "Login Successful",
+                message: "Welcome back, " + account.name + "! Ready to study?",
+                type: "success",
+                buttonText: "Continue",
+                autoCloseMs: 2200
+            });
             window.location.href = account.role === "admin"
                 ? "admin.html"
                 : "dashboard.html";
@@ -401,9 +569,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.querySelectorAll("[data-logout]").forEach(function (button) {
         button.addEventListener("click", function () {
+            const activeUser = getCurrentUser();
+            const farewellName = activeUser && activeUser.name ? activeUser.name : "Student";
+
             localStorage.removeItem("studyMateCurrentUser");
+            setFlashModal({
+                title: "Logged Out",
+                message: "See you soon, " + farewellName + ". You have been logged out.",
+                type: "info",
+                buttonText: "OK",
+                autoCloseMs: 2000
+            });
             window.location.href = "../index.html";
         });
     });
 
+    /* Show any cross-page center modal saved before redirect */
+    consumeFlashModal();
 });
