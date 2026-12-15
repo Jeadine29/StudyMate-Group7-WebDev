@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 lessonText: lessonText,
                 subject: subject || "General",
                 fileName: fileName || "Untitled Material",
-                count: 6
+                count: 32
             })
         });
 
@@ -144,7 +144,8 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .filter(function (q) {
                 return q.question && q.options.length >= 2 && q.answer;
-            });
+            })
+            .slice(0, 35);
     }
 
     function saveQuizResult(correctCount, totalQuestions, percentage) {
