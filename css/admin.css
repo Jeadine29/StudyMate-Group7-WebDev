@@ -573,3 +573,67 @@
 .admin-sidebar .brand {
     margin-bottom: 30px;
 }
+
+/* Compact theme toggle inside admin sidebar (hover shows subtle highlight) */
+.sidebar-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.admin-sidebar .theme-icon-btn,
+.admin-sidebar [data-theme-toggle] {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    font-size: 1.05rem !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--adm-muted, #a29fc0) !important;
+    flex-shrink: 0;
+}
+
+.admin-sidebar .theme-icon-btn:hover,
+.admin-sidebar [data-theme-toggle]:hover {
+    background: var(--adm-accent-soft, rgba(129, 140, 248, 0.16)) !important;
+    color: var(--adm-accent, #818cf8) !important;
+}
+
+/* Dark mode overrides for Admin Dashboard */
+[data-theme="dark"] .admin-body,
+[data-theme="dark"] .admin-layout,
+[data-theme="dark"] .admin-main {
+    background-color: var(--adm-bg, #090d16) !important;
+    color: var(--adm-text, #f8fafc) !important;
+}
+
+[data-theme="dark"] .admin-sidebar,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .admin-table-wrapper,
+[data-theme="dark"] .activity-list {
+    background-color: var(--adm-surface, #111827) !important;
+    border-color: var(--adm-border, #283548) !important;
+    color: var(--adm-text, #f8fafc) !important;
+}
+
+[data-theme="dark"] .admin-header,
+[data-theme="dark"] .admin-footer,
+[data-theme="dark"] .admin-table th {
+    background-color: var(--adm-surface-subtle, #1e293b) !important;
+    border-color: var(--adm-border, #283548) !important;
+    color: var(--adm-text, #f8fafc) !important;
+}
+
+[data-theme="dark"] .admin-table td {
+    border-color: var(--adm-border, #283548) !important;
+    color: var(--adm-text, #f8fafc) !important;
+}
+
+[data-theme="dark"] #studentSearch {
+    background-color: var(--adm-surface-subtle, #1e293b) !important;
+    color: var(--adm-text, #f8fafc) !important;
+    border-color: var(--adm-border, #283548) !important;
+}
