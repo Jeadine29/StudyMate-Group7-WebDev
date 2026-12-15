@@ -210,12 +210,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function createProgressChart(results) {
-        const width = 700;
-        const height = 260;
-        const left = 45;
+        const width = 720;
+        const height = 295;
+        const left = 58;
         const right = 25;
-        const top = 25;
-        const bottom = 45;
+        const top = 28;
+        const bottom = 62;
 
         const chartWidth = width - left - right;
         const chartHeight = height - top - bottom;
@@ -232,7 +232,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const y = top + chartHeight - (score / 100) * chartHeight;
 
-            return { x, y, score, attempt: index + 1 };
+            return {
+                x,
+                y,
+                score,
+                runNumber: index + 1,
+                materialAttempt: Number(result.attempt) || 1,
+                title: result.materialTitle || "Quiz"
+            };
         });
 
         const gridLines = [0, 25, 50, 75, 100].map(function (value) {
@@ -254,16 +261,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const circles = points.map(function (point) {
             return `
-                <circle cx="${point.x}" cy="${point.y}" r="5"
-                    fill="#6c5ce7" />
-                <text x="${point.x}" y="${point.y - 12}"
-                    text-anchor="middle" font-size="11" fill="#6c5ce7">
-                    ${point.score}%
-                </text>
-                <text x="${point.x}" y="${height - 12}"
-                    text-anchor="middle" font-size="11" fill="#777">
-                    ${point.attempt}
-                </text>
+                <g>
+                    <title>Quiz #${point.runNumber}: ${escapeHTML(point.title)} (Material Attempt ${point.materialAttempt}/3) — ${point.score}%</title>
+                    <circle cx="${point.x}" cy="${point.y}" r="5"
+                        fill="#6c5ce7" />
+                    <text x="${point.x}" y="${point.y - 12}"
+                        text-anchor="middle" font-size="11" fill="#6c5ce7">
+                        ${point.score}%
+                    </text>
+                    <text x="${point.x}" y="${top + chartHeight + 18}"
+                        text-anchor="middle" font-size="11" fill="#555">
+                        #${point.runNumber}
+                    </text>
+                </g>
             `;
         }).join("");
 
@@ -272,14 +282,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 <svg class="result-chart"
                     viewBox="0 0 ${width} ${height}"
                     role="img"
-                    aria-label="Quiz score progress chart">
+                    aria-label="Overall quiz score progress across completed quiz attempts">
                     ${gridLines}
                     <polyline points="${linePoints}"
                         fill="none" stroke="#6c5ce7"
                         stroke-width="3" stroke-linecap="round"
                         stroke-linejoin="round" />
                     ${circles}
+                    <text x="${left + chartWidth / 2}" y="${height - 10}"
+                        text-anchor="middle" font-size="12" font-weight="600" fill="#444">
+                        Completed Quiz # Across All Materials (Max 3 Attempts per Material)
+                    </text>
                 </svg>
+                <p class="result-attempt-note">
+                    Each point (#1, #2, #3...) represents a completed quiz submission across your materials (up to 3 attempts per material).
+                </p>
             </div>
         `;
     }
