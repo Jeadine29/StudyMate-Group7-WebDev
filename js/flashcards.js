@@ -116,6 +116,8 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error(data.error || "Unable to generate flashcards.");
         }
 
+        const seenQuestions = new Set();
+
         return data.flashcards
             .map(function (item) {
                 return {
@@ -127,7 +129,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 };
             })
             .filter(function (card) {
-                return card.question && card.answer;
+                if (!card.question || !card.answer) return false;
+                const key = card.question.toLowerCase();
+                if (seenQuestions.has(key)) return false;
+                seenQuestions.add(key);
+                return true;
             })
             .slice(0, 20);
     }
@@ -164,7 +170,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function shuffleCurrentDeck() {
         if (cards.length <= 1) {
-            feedbackMessage = "Only 1 card is currently displayed.";
+            feedbackMessage = "Only 1 card in this deck—nothing to shuffle.";
+            renderFlashcards();
+            return;
+        }
+
+        if (cards.length === 2) {
+            cards = [cards[1], cards[0]];
+            currentIndex = 0;
+            isFlipped = false;
+            isShuffled = true;
+            feedbackMessage =
+                "Swapped the 2 cards in this set. First card now: \"" + cards[0].question + "\"";
             renderFlashcards();
             return;
         }
@@ -177,9 +194,9 @@ document.addEventListener("DOMContentLoaded", function () {
             [copy[i], copy[j]] = [copy[j], copy[i]];
         }
 
-        // Kung parehas gihapon ang unang card, i-swap sa lain aron klaro nga na-shuffle
         if (copy[0] && copy[0].question === previousFirst) {
-            [copy[0], copy[copy.length - 1]] = [copy[copy.length - 1], copy[0]];
+            const swapIndex = Math.floor(Math.random() * (copy.length - 1)) + 1;
+            [copy[0], copy[swapIndex]] = [copy[swapIndex], copy[0]];
         }
 
         cards = copy;
