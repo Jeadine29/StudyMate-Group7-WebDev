@@ -124,8 +124,15 @@
     margin-top: 4px;
 }
 
+.sidebar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
 .logout-button {
-    width: 100%;
+    flex: 1;
     border: none;
     background: #fff0f0;
     color: #dc5555;
@@ -140,6 +147,36 @@
 
 .logout-button:hover {
     background: #ffe1e1;
+}
+
+/* Compact theme toggle button (hover shows subtle highlight only) */
+.admin-sidebar .theme-icon-btn,
+.admin-sidebar [data-theme-toggle],
+.admin-mobile-bar .theme-icon-btn,
+.admin-mobile-bar [data-theme-toggle] {
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    color: #77748c !important;
+    border: none !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+    font-size: 1.05rem !important;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-sidebar .theme-icon-btn:hover,
+.admin-sidebar [data-theme-toggle]:hover,
+.admin-mobile-bar .theme-icon-btn:hover,
+.admin-mobile-bar [data-theme-toggle]:hover {
+    background: #f0eeff !important;
+    color: #6c5ce7 !important;
 }
 
 /* Main Content */
@@ -283,7 +320,14 @@
     margin: 0;
 }
 
-/* Students Table */
+/* Students Table & Toolbar */
+
+.admin-students-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
 
 .student-search input {
     width: 210px;
@@ -301,6 +345,26 @@
 .student-search input:focus {
     border-color: #8c7cff;
     box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
+}
+
+.admin-tool-btn {
+    border: 1px solid #e2dff2;
+    background: #ffffff;
+    color: #37334f;
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-tool-btn:hover {
+    background: #f0eeff;
+    border-color: #8c7cff;
+    color: #6c5ce7;
 }
 
 .admin-table-wrapper {
@@ -337,6 +401,10 @@
     white-space: nowrap;
 }
 
+.admin-table tbody tr {
+    cursor: pointer;
+}
+
 .admin-table tbody tr:hover {
     background: #fcfbff;
 }
@@ -370,6 +438,7 @@
     text-align: center;
     padding: 35px !important;
     color: #aaa6b9 !important;
+    cursor: default;
 }
 
 .table-note {
@@ -462,220 +531,16 @@
     font-size: 10px;
 }
 
-/* Responsive */
-
-@media (max-width: 1100px) {
-    .admin-main {
-        padding: 30px 25px;
-    }
-
-    .stats-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 700px) {
-    .admin-layout {
-        flex-direction: column;
-    }
-
-    .admin-sidebar {
-        width: 100%;
-        min-width: 0;
-        padding: 15px 18px;
-    }
-
-    .admin-logo {
-        margin-bottom: 20px;
-    }
-
-    .sidebar-label,
-    .sidebar-bottom {
-        display: none;
-    }
-
-    .admin-nav {
-        flex-direction: row;
-        overflow-x: auto;
-    }
-
-    .admin-nav a {
-        flex: 1;
-        justify-content: center;
-        white-space: nowrap;
-        padding: 11px;
-        font-size: 11px;
-    }
-
-    .admin-main {
-        padding: 25px 16px;
-    }
-
-    .admin-header {
-        align-items: flex-start;
-        flex-direction: column;
-        margin-bottom: 28px;
-    }
-
-    .admin-header h1 {
-        font-size: 24px;
-    }
-
-    .stats-grid {
-        gap: 10px;
-    }
-
-    .stat-card {
-        padding: 15px 12px;
-        gap: 10px;
-    }
-
-    .stat-icon {
-        width: 37px;
-        height: 37px;
-        min-width: 37px;
-        font-size: 17px;
-    }
-
-    .stat-card p {
-        font-size: 9px;
-    }
-
-    .stat-card h3 {
-        font-size: 21px;
-    }
-
-    .students-heading {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .student-search,
-    .student-search input {
-        width: 100%;
-    }
-
-    .activity-item {
-        align-items: flex-start;
-    }
-
-    .admin-footer {
-        flex-direction: column;
-    }
-}
-
-@media (max-width: 380px) {
-    .stats-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
 .admin-sidebar .brand {
     margin-bottom: 30px;
-}
-
-/* Compact theme toggle inside admin sidebar (hover shows subtle highlight) */
-.sidebar-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 8px;
-}
-
-.admin-sidebar .theme-icon-btn,
-.admin-sidebar [data-theme-toggle] {
-    width: 36px !important;
-    height: 36px !important;
-    padding: 0 !important;
-    font-size: 1.05rem !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    color: var(--adm-muted, #a29fc0) !important;
-    flex-shrink: 0;
-}
-
-.admin-sidebar .theme-icon-btn:hover,
-.admin-sidebar [data-theme-toggle]:hover {
-    background: var(--adm-accent-soft, rgba(129, 140, 248, 0.16)) !important;
-    color: var(--adm-accent, #818cf8) !important;
-}
-
-/* Dark mode overrides for Admin Dashboard */
-[data-theme="dark"] .admin-body,
-[data-theme="dark"] .admin-layout,
-[data-theme="dark"] .admin-main {
-    background-color: var(--adm-bg, #090d16) !important;
-    color: var(--adm-text, #f8fafc) !important;
-}
-
-[data-theme="dark"] .admin-sidebar,
-[data-theme="dark"] .stat-card,
-[data-theme="dark"] .admin-table-wrapper,
-[data-theme="dark"] .activity-list {
-    background-color: var(--adm-surface, #111827) !important;
-    border-color: var(--adm-border, #283548) !important;
-    color: var(--adm-text, #f8fafc) !important;
-}
-
-[data-theme="dark"] .admin-header,
-[data-theme="dark"] .admin-footer,
-[data-theme="dark"] .admin-table th {
-    background-color: var(--adm-surface-subtle, #1e293b) !important;
-    border-color: var(--adm-border, #283548) !important;
-    color: var(--adm-text, #f8fafc) !important;
-}
-
-[data-theme="dark"] .admin-table td {
-    border-color: var(--adm-border, #283548) !important;
-    color: var(--adm-text, #f8fafc) !important;
-}
-
-[data-theme="dark"] #studentSearch {
-    background-color: var(--adm-surface-subtle, #1e293b) !important;
-    color: var(--adm-text, #f8fafc) !important;
-    border-color: var(--adm-border, #283548) !important;
-}
-
-/* Admin Extra Features: Toolbar, Mobile Bar & Student Modal */
-
-.admin-students-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.admin-tool-btn {
-    border: 1px solid #e2dff2;
-    background: #ffffff;
-    color: #37334f;
-    padding: 10px 14px;
-    border-radius: 9px;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.admin-tool-btn:hover {
-    background: #f0eeff;
-    border-color: #8c7cff;
-    color: #6c5ce7;
-}
-
-.admin-table tbody tr[data-student-email] {
-    cursor: pointer;
 }
 
 .admin-mobile-bar {
     display: none;
 }
 
-/* Modal */
+/* Student Breakdown Modal */
+
 .admin-modal-backdrop[hidden] {
     display: none;
 }
@@ -788,11 +653,116 @@
     font-size: 12px;
 }
 
-/* Dark mode support for new admin elements */
+/* =========================================================
+   Admin Dark Mode Overrides
+   ========================================================= */
+
+[data-theme="dark"] .admin-body,
+[data-theme="dark"] .admin-layout,
+[data-theme="dark"] .admin-main {
+    background: #12101f !important;
+    color: #ece9ff !important;
+}
+
+[data-theme="dark"] .admin-sidebar {
+    background: #1c1933 !important;
+    border-right-color: #2e2a4d !important;
+    color: #ece9ff !important;
+}
+
+[data-theme="dark"] .admin-logo,
+[data-theme="dark"] .admin-header h1,
+[data-theme="dark"] .section-heading h2,
+[data-theme="dark"] .stat-card h3,
+[data-theme="dark"] .student-name strong,
+[data-theme="dark"] .activity-details strong,
+[data-theme="dark"] .admin-profile strong {
+    color: #ece9ff !important;
+}
+
+[data-theme="dark"] .admin-subtitle,
+[data-theme="dark"] .section-heading p,
+[data-theme="dark"] .stat-card p,
+[data-theme="dark"] .admin-profile small,
+[data-theme="dark"] .table-note,
+[data-theme="dark"] .activity-details p,
+[data-theme="dark"] .activity-item > small,
+[data-theme="dark"] .admin-footer {
+    color: #a29fc0 !important;
+}
+
+[data-theme="dark"] .admin-nav a,
+[data-theme="dark"] .admin-sidebar .theme-icon-btn,
+[data-theme="dark"] .admin-sidebar [data-theme-toggle],
+[data-theme="dark"] .admin-mobile-bar .theme-icon-btn,
+[data-theme="dark"] .admin-mobile-bar [data-theme-toggle] {
+    color: #b8b4d6 !important;
+}
+
+[data-theme="dark"] .admin-nav a:hover,
+[data-theme="dark"] .admin-nav a.active,
+[data-theme="dark"] .admin-sidebar .theme-icon-btn:hover,
+[data-theme="dark"] .admin-sidebar [data-theme-toggle]:hover,
+[data-theme="dark"] .admin-mobile-bar .theme-icon-btn:hover,
+[data-theme="dark"] .admin-mobile-bar [data-theme-toggle]:hover {
+    background: #2a2550 !important;
+    color: #9a8cff !important;
+}
+
+[data-theme="dark"] .admin-profile,
+[data-theme="dark"] .activity-item,
+[data-theme="dark"] .admin-footer {
+    border-color: #2e2a4d !important;
+}
+
+[data-theme="dark"] .logout-button,
+[data-theme="dark"] .admin-mobile-logout {
+    background: rgba(229, 72, 77, 0.16) !important;
+    color: #ff7b80 !important;
+}
+
+[data-theme="dark"] .logout-button:hover,
+[data-theme="dark"] .admin-mobile-logout:hover {
+    background: rgba(229, 72, 77, 0.28) !important;
+}
+
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .admin-table-wrapper,
+[data-theme="dark"] .activity-list,
+[data-theme="dark"] .admin-header-date,
+[data-theme="dark"] .admin-mobile-bar {
+    background: #1c1933 !important;
+    border-color: #2e2a4d !important;
+    color: #ece9ff !important;
+}
+
+[data-theme="dark"] .admin-header-date {
+    color: #b8b4d6 !important;
+}
+
+[data-theme="dark"] .admin-table th {
+    background: #26224a !important;
+    color: #b8b4d6 !important;
+}
+
+[data-theme="dark"] .admin-table td {
+    border-top-color: #2e2a4d !important;
+    color: #cfcbe8 !important;
+}
+
+[data-theme="dark"] .admin-table tbody tr:hover {
+    background: rgba(127, 112, 242, 0.08) !important;
+}
+
+[data-theme="dark"] .student-search input,
 [data-theme="dark"] .admin-tool-btn {
     background: #26224a !important;
     color: #ece9ff !important;
     border-color: #2e2a4d !important;
+}
+
+[data-theme="dark"] .student-search input::placeholder {
+    color: #a29fc0 !important;
 }
 
 [data-theme="dark"] .admin-tool-btn:hover {
@@ -831,7 +801,55 @@
     color: #a29fc0 !important;
 }
 
+/* Responsive */
+
+@media (max-width: 1100px) {
+    .admin-main {
+        padding: 30px 25px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 700px) {
+    .admin-layout {
+        flex-direction: column;
+    }
+
+    .admin-sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 15px 18px;
+    }
+
+    .admin-logo {
+        margin-bottom: 20px;
+    }
+
+    .sidebar-label,
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .admin-nav {
+        flex-direction: row;
+        overflow-x: auto;
+    }
+
+    .admin-nav a {
+        flex: 1;
+        justify-content: center;
+        white-space: nowrap;
+        padding: 11px;
+        font-size: 11px;
+    }
+
+    .admin-main {
+        padding: 25px 16px;
+    }
+
     .admin-mobile-bar {
         display: flex;
         align-items: center;
@@ -842,11 +860,6 @@
         border-radius: 12px;
         background: #ffffff;
         border: 1px solid #eeedf5;
-    }
-
-    [data-theme="dark"] .admin-mobile-bar {
-        background: #1c1933 !important;
-        border-color: #2e2a4d !important;
     }
 
     .admin-mobile-logout {
@@ -861,12 +874,65 @@
         cursor: pointer;
     }
 
-    [data-theme="dark"] .admin-mobile-logout {
-        background: rgba(229, 72, 77, 0.16) !important;
-        color: #ff7b80 !important;
+    .admin-header {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-bottom: 28px;
+    }
+
+    .admin-header h1 {
+        font-size: 24px;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 15px 12px;
+        gap: 10px;
+    }
+
+    .stat-icon {
+        width: 37px;
+        height: 37px;
+        min-width: 37px;
+        font-size: 17px;
+    }
+
+    .stat-card p {
+        font-size: 9px;
+    }
+
+    .stat-card h3 {
+        font-size: 21px;
+    }
+
+    .students-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .student-search,
+    .student-search input {
+        width: 100%;
+    }
+
+    .activity-item {
+        align-items: flex-start;
+    }
+
+    .admin-footer {
+        flex-direction: column;
     }
 
     .admin-modal-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 380px) {
+    .stats-grid {
         grid-template-columns: 1fr;
     }
 }
