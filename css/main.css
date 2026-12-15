@@ -3388,3 +3388,47 @@ iframe {
         max-width: 100%;
     }
 }
+
+/* Compact Flashcard buttons on mobile / cellphone */
+@media (max-width: 640px) {
+    .flashcard-controls {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .flashcard-controls .btn,
+    .flashcard-controls button {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        min-height: 40px;
+        height: auto;
+        padding: 9px 12px;
+        font-size: 0.85rem;
+        line-height: 1.25;
+        border-radius: 10px;
+    }
+
+    .flashcard-action-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .flashcard-action-buttons .btn,
+    .flashcard-action-buttons button {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        height: auto;
+        padding: 9px 10px;
+        font-size: 0.82rem;
+        line-height: 1.25;
+        border-radius: 10px;
+    }
+}
