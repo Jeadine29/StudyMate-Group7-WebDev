@@ -69,33 +69,33 @@
             <h1>My Study Schedule</h1>
 
             <p>
-                Organize your class hours and plan dedicated study sessions to guide your review time.
+                Keep your class timetable and your personal study hours organized in separate tables.
             </p>
         </div>
 
         <section class="content-card">
 
-            <h2>Add a Class or Study Session</h2>
+            <h2>Add Class or Study Schedule</h2>
 
             <form id="scheduleForm" class="form-stack">
 
                 <label for="scheduleType">
-                    Schedule Type
+                    Schedule Category
 
                     <select id="scheduleType" name="scheduleType">
-                        <option value="Class" selected>Class Schedule</option>
-                        <option value="Study">Study Session (Study Time Guide)</option>
+                        <option value="Class" selected>Class Schedule (with Room)</option>
+                        <option value="Study">Study Schedule (Study Time Guide)</option>
                     </select>
                 </label>
 
-                <label for="scheduleSubject">
-                    Subject or Study Activity
+                <label for="scheduleSubject" id="scheduleSubjectLabel">
+                    Subject
 
                     <input
                         type="text"
                         id="scheduleSubject"
                         name="subject"
-                        placeholder="Example: Computer Programming 1 or Review Flashcards"
+                        placeholder="Example: Computer Programming 1"
                         required
                     >
                 </label>
@@ -106,7 +106,7 @@
                         for="dayDropdownButton"
                         class="day-selection-label"
                     >
-                        Schedule Days
+                        Days
                     </label>
 
                     <div class="multi-select" id="dayMultiSelect">
@@ -172,7 +172,7 @@
                     </div>
 
                     <small class="day-selection-hint">
-                        Select one or more days for your class or study time.
+                        Select one or more days for this schedule.
                     </small>
 
                 </div>
@@ -203,14 +203,14 @@
 
                 </div>
 
-                <label for="scheduleLocation">
-                    Room / Study Location
+                <label for="scheduleLocation" id="scheduleLocationLabel">
+                    Room
 
                     <input
                         type="text"
                         id="scheduleLocation"
                         name="location"
-                        placeholder="Example: Room 530 (or Library / Home for Study)"
+                        placeholder="Example: Room 530"
                     >
                 </label>
 
@@ -225,20 +225,35 @@
 
         </section>
 
+        <!-- Table 1: Class Schedule -->
         <section class="content-card">
 
             <div class="section-heading">
-                <h2>Weekly Timetable</h2>
-
-                <p>
-                    Your weekly class and study schedule will automatically appear here.
-                </p>
+                <h2>Class Schedule</h2>
+                <p>Your weekly class hours and assigned rooms.</p>
             </div>
 
-            <div id="weeklyTimetable">
+            <div id="classTimetable">
                 <div class="empty-state">
-                    <h3>No timetable available</h3>
-                    <p>Add your classes and study sessions to get started.</p>
+                    <h3>No class schedule yet</h3>
+                    <p>Add a class entry above to see your room and class hours.</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Table 2: Study Schedule -->
+        <section class="content-card">
+
+            <div class="section-heading">
+                <h2>Study Schedule</h2>
+                <p>Your personal study time guide for reviewing lessons, flashcards, and quizzes.</p>
+            </div>
+
+            <div id="studyTimetable">
+                <div class="empty-state">
+                    <h3>No study schedule yet</h3>
+                    <p>Select "Study Schedule" above to plan your study hours.</p>
                 </div>
             </div>
 
@@ -255,7 +270,7 @@
         </div>
     </main>
 
-<!-- Footer -->
+    <!-- Footer -->
     <footer class="app-footer">
 
         <div class="container">
@@ -266,20 +281,39 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const typeSelect = document.getElementById("scheduleType");
+            const subjectLabel = document.getElementById("scheduleSubjectLabel");
             const subjectInput = document.getElementById("scheduleSubject");
+            const locationLabel = document.getElementById("scheduleLocationLabel");
             const locationInput = document.getElementById("scheduleLocation");
 
             if (!typeSelect || !subjectInput || !locationInput) return;
 
-            typeSelect.addEventListener("change", function () {
-                if (typeSelect.value === "Study") {
-                    subjectInput.placeholder = "Example: Review Web Dev Notes or Practice Quiz";
-                    locationInput.placeholder = "Example: Library, Home, or Study Desk (optional)";
-                } else {
-                    subjectInput.placeholder = "Example: Computer Programming 1";
-                    locationInput.placeholder = "Example: Room 530";
+            function syncFormLabels() {
+                const isStudy = typeSelect.value === "Study";
+
+                if (subjectLabel) {
+                    const textNode = subjectLabel.firstChild;
+                    if (textNode) {
+                        textNode.textContent = isStudy ? "Study Topic / Activity " : "Subject ";
+                    }
                 }
-            });
+                subjectInput.placeholder = isStudy
+                    ? "Example: Review Web Dev Notes or Practice Flashcards"
+                    : "Example: Computer Programming 1";
+
+                if (locationLabel) {
+                    const textNode = locationLabel.firstChild;
+                    if (textNode) {
+                        textNode.textContent = isStudy ? "Study Place / Note (Optional) " : "Room ";
+                    }
+                }
+                locationInput.placeholder = isStudy
+                    ? "Example: Library, Home, or Study Desk"
+                    : "Example: Room 530";
+            }
+
+            typeSelect.addEventListener("change", syncFormLabels);
+            syncFormLabels();
         });
     </script>
 
