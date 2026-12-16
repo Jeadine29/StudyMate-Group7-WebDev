@@ -1,29 +1,21 @@
 document.addEventListener("DOMContentLoaded", function () {
     const STUDYMATE = window.StudyMate || {};
 
-    function readJson(key, fallback) {
-        if (typeof STUDYMATE.getData === "function") {
-            return STUDYMATE.getData(key, fallback);
-        }
+    function parseJsonSafe(raw, fallback) {
+        if (!raw) return fallback;
         try {
-            const raw = localStorage.getItem(key);
-            return raw ? JSON.parse(raw) : fallback;
+            return JSON.parse(raw);
         } catch (error) {
-            console.error("Storage read error:", error);
             return fallback;
         }
     }
 
-    function writeJson(key, value) {
-        if (typeof STUDYMATE.setData === "function") {
-            STUDYMATE.setData(key, value);
-            return;
+    function readJson(key, fallback) {
+        if (typeof STUDYMATE.getData === "function") {
+            const val = STUDYMATE.getData(key, null);
+            if (val !== null && val !== undefined) return val;
         }
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-        } catch (error) {
-            console.error("Storage write error:", error);
-        }
+        return parseJsonSafe(localStorage.getItem(key), fallback);
     }
 
     function escapeHTML(value) {
@@ -41,32 +33,65 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function getStudentStorageKey(email, baseKey) {
-        const normalized = String(email || "").trim().toLowerCase();
-        const encodedKey = `${baseKey}_${encodeURIComponent(normalized)}`;
-        if (localStorage.getItem(encodedKey) !== null) {
-            return encodedKey;
+    function normalizeArray(data) {
+        if (Array.isArray(data)) return data;
+        if (data && typeof data === "object") {
+            if (Array.isArray(data.items)) return data.items;
+            if (Array.isArray(data.materials)) return data.materials;
+            if (Array.isArray(data.files)) return data.files;
+            if (Array.isArray(data.schedules)) return data.schedules;
+            if (Array.isArray(data.results)) return data.results;
         }
-        const plainKey = `${baseKey}_${normalized}`;
-        if (localStorage.getItem(plainKey) !== null) {
-            return plainKey;
-        }
-        return encodedKey;
+        return [];
     }
 
-    function getStudentData(email, baseKey, fallback = []) {
-        if (!email) return fallback;
+    function getStudentRecords(email, baseKeys) {
+        if (!email) return [];
         const normalized = String(email).trim().toLowerCase();
-        const encodedKey = `${baseKey}_${encodeURIComponent(normalized)}`;
-        const plainKey = `${baseKey}_${normalized}`;
+        const encoded = encodeURIComponent(normalized);
 
-        if (localStorage.getItem(encodedKey) !== null) {
-            return readJson(encodedKey, fallback);
+        for (let i = 0; i < baseKeys.length; i++) {
+            const base = baseKeys[i];
+            const candidates = [
+                `${base}_${normalized}`,
+                `${base}_${encoded}`,
+                `${base}:${normalized}`,
+                `${base}:${encoded}`
+            ];
+
+            for (let j = 0; j < candidates.length; j++) {
+                const raw = localStorage.getItem(candidates[j]);
+                if (raw !== null) {
+                    const parsed = parseJsonSafe(raw, null);
+                    const arr = normalizeArray(parsed);
+                    if (arr.length > 0 || Array.isArray(parsed)) {
+                        return arr;
+                    }
+                }
+            }
+
+            const viaHelper = readJson(`${base}_${normalized}`, null);
+            const helperArr = normalizeArray(viaHelper);
+            if (helperArr.length > 0) {
+                return helperArr;
+            }
         }
-        if (localStorage.getItem(plainKey) !== null) {
-            return readJson(plainKey, fallback);
+
+        // Fallback: scan localStorage keys containing email and matching base name
+        for (let k = 0; k < localStorage.length; k++) {
+            const storageKey = localStorage.key(k) || "";
+            const lowerKey = storageKey.toLowerCase();
+            if (!lowerKey.includes(normalized)) continue;
+
+            const matchesBase = baseKeys.some((b) => lowerKey.includes(b.toLowerCase()));
+            if (matchesBase) {
+                const parsed = parseJsonSafe(localStorage.getItem(storageKey), null);
+                const arr = normalizeArray(parsed);
+                if (arr.length > 0) return arr;
+            }
         }
-        return fallback;
+
+        return [];
     }
 
     function formatDate(dateInput) {
@@ -91,83 +116,73 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    let studentsData = [];
-    let allMaterials = [];
-
-    const totalStudentsEl = document.getElementById("totalStudents");
-    const totalMaterialsEl = document.getElementById("totalMaterials");
-    const totalSchedulesEl = document.getElementById("totalSchedules");
-    const totalResultsEl = document.getElementById("totalResults");
-    const tableBody = document.getElementById("studentTableBody");
-    const studentCountEl = document.getElementById("studentCount");
-    const searchInput = document.getElementById("studentSearch");
-    const recentMaterialsEl = document.getElementById("recentMaterials");
-    const materialSearchInput = document.getElementById("materialSearch");
-
-    function loadDashboardData() {
+    /* Load Students & Aggregate Metrics */
+    function getStudentsWithStats() {
         const users = readJson("studyMateUsers", []);
         const students = Array.isArray(users)
             ? users.filter((u) => u && u.role !== "admin")
             : [];
 
-        allMaterials = [];
-        let totalSchedulesCount = 0;
-        let totalResultsCount = 0;
-
-        studentsData = students.map((student) => {
-            const materials = getStudentData(student.email, "studyMateMaterials", []);
-            const schedules = getStudentData(student.email, "studyMateSchedules", []);
-            const results = getStudentData(student.email, "studyMateResults", []);
-
-            const safeMaterials = Array.isArray(materials) ? materials : [];
-            const safeSchedules = Array.isArray(schedules) ? schedules : [];
-            const safeResults = Array.isArray(results) ? results : [];
-
-            totalSchedulesCount += safeSchedules.length;
-            totalResultsCount += safeResults.length;
-
-            safeMaterials.forEach((mat, index) => {
-                allMaterials.push({
-                    ...mat,
-                    _materialIndex: index,
-                    _isSharedMaterial: false,
-                    studentName: student.name || "Student",
-                    studentEmail: student.email || ""
-                });
-            });
+        return students.map((student) => {
+            const materials = getStudentRecords(student.email, [
+                "studyMateFiles",
+                "studyMateMaterials",
+                "studyMateUploads"
+            ]);
+            const schedules = getStudentRecords(student.email, [
+                "studyMateSchedules",
+                "studyMateSchedule",
+                "studyMateStudySchedule"
+            ]);
+            const results = getStudentRecords(student.email, [
+                "studyMateQuizResults",
+                "studyMateResults",
+                "studyMateQuizHistory"
+            ]);
 
             return {
                 name: student.name || "Student",
                 email: student.email || "",
                 createdAt: student.createdAt || student.registeredAt || "",
-                materials: safeMaterials,
-                schedules: safeSchedules,
-                results: safeResults
+                materials: Array.isArray(materials) ? materials : [],
+                schedules: Array.isArray(schedules) ? schedules : [],
+                results: Array.isArray(results) ? results : []
             };
         });
-
-        /* Include any unscoped shared materials if present and not already counted */
-        const sharedMaterials = readJson("studyMateMaterials", []);
-        if (allMaterials.length === 0 && Array.isArray(sharedMaterials) && sharedMaterials.length > 0) {
-            sharedMaterials.forEach((mat, index) => {
-                allMaterials.push({
-                    ...mat,
-                    _materialIndex: index,
-                    _isSharedMaterial: true,
-                    studentName: mat.uploadedBy || mat.studentName || "Student",
-                    studentEmail: mat.email || mat.studentEmail || "shared"
-                });
-            });
-        }
-
-        if (totalStudentsEl) totalStudentsEl.textContent = String(studentsData.length);
-        if (totalMaterialsEl) totalMaterialsEl.textContent = String(allMaterials.length);
-        if (totalSchedulesEl) totalSchedulesEl.textContent = String(totalSchedulesCount);
-        if (totalResultsEl) totalResultsEl.textContent = String(totalResultsCount);
-
-        renderStudentsTable(searchInput ? searchInput.value : "");
-        renderRecentMaterials(materialSearchInput ? materialSearchInput.value : "");
     }
+
+    const studentsData = getStudentsWithStats();
+
+    const totalStudentsEl = document.getElementById("totalStudents");
+    const totalMaterialsEl = document.getElementById("totalMaterials");
+    const totalSchedulesEl = document.getElementById("totalSchedules");
+    const totalResultsEl = document.getElementById("totalResults");
+
+    const allMaterials = [];
+    let totalSchedulesCount = 0;
+    let totalResultsCount = 0;
+
+    studentsData.forEach((student) => {
+        totalSchedulesCount += student.schedules.length;
+        totalResultsCount += student.results.length;
+        student.materials.forEach((mat) => {
+            allMaterials.push({
+                ...mat,
+                studentName: student.name,
+                studentEmail: student.email
+            });
+        });
+    });
+
+    if (totalStudentsEl) totalStudentsEl.textContent = String(studentsData.length);
+    if (totalMaterialsEl) totalMaterialsEl.textContent = String(allMaterials.length);
+    if (totalSchedulesEl) totalSchedulesEl.textContent = String(totalSchedulesCount);
+    if (totalResultsEl) totalResultsEl.textContent = String(totalResultsCount);
+
+    /* Render Students Table */
+    const tableBody = document.getElementById("studentTableBody");
+    const studentCountEl = document.getElementById("studentCount");
+    const searchInput = document.getElementById("studentSearch");
 
     function renderStudentsTable(filterText = "") {
         if (!tableBody) return;
@@ -209,11 +224,10 @@ document.addEventListener("DOMContentLoaded", function () {
                             <td>
                                 <button
                                     type="button"
-                                    class="admin-delete-btn"
-                                    data-delete-student="${escapeHTML(student.email)}"
-                                    title="Delete student account"
+                                    class="admin-tool-btn"
+                                    data-view-student="${escapeHTML(student.email)}"
                                 >
-                                    Delete
+                                    View
                                 </button>
                             </td>
                         </tr>
@@ -228,120 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    function renderRecentMaterials(filterText = "") {
-        if (!recentMaterialsEl) return;
-        const query = filterText.trim().toLowerCase();
-
-        const filteredMaterials = allMaterials.filter((item) => {
-            if (!query) return true;
-            const title = String(item.title || item.fileName || item.name || "").toLowerCase();
-            const subject = String(item.subject || "").toLowerCase();
-            const studentName = String(item.studentName || "").toLowerCase();
-            const studentEmail = String(item.studentEmail || "").toLowerCase();
-            return (
-                title.includes(query) ||
-                subject.includes(query) ||
-                studentName.includes(query) ||
-                studentEmail.includes(query)
-            );
-        });
-
-        if (filteredMaterials.length === 0) {
-            recentMaterialsEl.innerHTML = `
-                <div class="activity-empty">
-                    ${query ? "No materials match your filter." : "No uploaded materials yet."}
-                </div>
-            `;
-            return;
-        }
-
-        const sortedMaterials = [...filteredMaterials].sort((a, b) => {
-            const timeA = new Date(a.uploadedAt || a.createdAt || 0).getTime() || 0;
-            const timeB = new Date(b.uploadedAt || b.createdAt || 0).getTime() || 0;
-            return timeB - timeA;
-        });
-
-        recentMaterialsEl.innerHTML = sortedMaterials
-            .map((item) => {
-                const title = item.title || item.fileName || item.name || "Untitled Material";
-                const subject = item.subject ? ` · ${escapeHTML(item.subject)}` : "";
-                const dateLabel = formatDate(item.uploadedAt || item.createdAt);
-                return `
-                    <div class="activity-item">
-                        <div class="activity-file-icon">📄</div>
-                        <div class="activity-details">
-                            <strong>${escapeHTML(title)}</strong>
-                            <p>Uploaded by ${escapeHTML(item.studentName)} (${escapeHTML(item.studentEmail)})${subject}</p>
-                        </div>
-                        <small>${escapeHTML(dateLabel)}</small>
-                        <button
-                            type="button"
-                            class="admin-delete-btn"
-                            data-delete-material-email="${escapeHTML(item.studentEmail)}"
-                            data-delete-material-index="${item._materialIndex}"
-                            data-delete-material-shared="${item._isSharedMaterial ? "1" : "0"}"
-                            data-delete-material-title="${escapeHTML(title)}"
-                            title="Delete material"
-                        >
-                            Delete
-                        </button>
-                    </div>
-                `;
-            })
-            .join("");
-    }
-
-    function deleteStudentAccount(email) {
-        if (!email) return;
-        const confirmed = window.confirm(
-            `Are you sure you want to delete the student account "${email}" and all of their StudyMate data?`
-        );
-        if (!confirmed) return;
-
-        const users = readJson("studyMateUsers", []);
-        const updatedUsers = Array.isArray(users)
-            ? users.filter(
-                  (u) => String(u.email || "").toLowerCase() !== String(email).toLowerCase()
-              )
-            : [];
-        writeJson("studyMateUsers", updatedUsers);
-
-        const dataPrefixes = [
-            "studyMateMaterials",
-            "studyMateSchedules",
-            "studyMateResults",
-            "studyMateSubjects",
-            "studyMateFlashcards",
-            "studyMateReviewers",
-            "studyMateAvatar"
-        ];
-
-        const normalized = String(email).trim().toLowerCase();
-        dataPrefixes.forEach((prefix) => {
-            localStorage.removeItem(`${prefix}_${encodeURIComponent(normalized)}`);
-            localStorage.removeItem(`${prefix}_${normalized}`);
-        });
-
-        loadDashboardData();
-    }
-
-    function deleteStudentMaterial(email, index, title, isShared) {
-        if (Number.isNaN(index)) return;
-        const confirmed = window.confirm(
-            `Delete material "${title || "this material"}"?`
-        );
-        if (!confirmed) return;
-
-        const storageKey = isShared
-            ? "studyMateMaterials"
-            : getStudentStorageKey(email, "studyMateMaterials");
-        const list = readJson(storageKey, []);
-        if (Array.isArray(list) && index >= 0 && index < list.length) {
-            list.splice(index, 1);
-            writeJson(storageKey, list);
-            loadDashboardData();
-        }
-    }
+    renderStudentsTable();
 
     if (searchInput) {
         searchInput.addEventListener("input", function () {
@@ -349,25 +250,44 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    if (materialSearchInput) {
-        materialSearchInput.addEventListener("input", function () {
-            renderRecentMaterials(materialSearchInput.value);
-        });
-    }
-
+    /* Render Recent Uploaded Materials */
+    const recentMaterialsEl = document.getElementById("recentMaterials");
     if (recentMaterialsEl) {
-        recentMaterialsEl.addEventListener("click", function (event) {
-            const delBtn = event.target.closest("[data-delete-material-index]");
-            if (!delBtn) return;
+        if (allMaterials.length === 0) {
+            recentMaterialsEl.innerHTML = `
+                <div class="activity-empty">
+                    No uploaded materials yet.
+                </div>
+            `;
+        } else {
+            const sortedMaterials = [...allMaterials].sort((a, b) => {
+                const timeA = new Date(a.uploadedAt || a.createdAt || 0).getTime() || 0;
+                const timeB = new Date(b.uploadedAt || b.createdAt || 0).getTime() || 0;
+                return timeB - timeA;
+            });
 
-            const email = delBtn.getAttribute("data-delete-material-email");
-            const index = Number(delBtn.getAttribute("data-delete-material-index"));
-            const title = delBtn.getAttribute("data-delete-material-title");
-            const isShared = delBtn.getAttribute("data-delete-material-shared") === "1";
-            deleteStudentMaterial(email, index, title, isShared);
-        });
+            recentMaterialsEl.innerHTML = sortedMaterials
+                .slice(0, 12)
+                .map((item) => {
+                    const title = item.title || item.fileName || item.name || "Untitled Material";
+                    const subject = item.subject ? ` · ${escapeHTML(item.subject)}` : "";
+                    const dateLabel = formatDate(item.uploadedAt || item.createdAt);
+                    return `
+                        <div class="activity-item">
+                            <div class="activity-file-icon">📄</div>
+                            <div class="activity-details">
+                                <strong>${escapeHTML(title)}</strong>
+                                <p>Uploaded by ${escapeHTML(item.studentName)} (${escapeHTML(item.studentEmail)})${subject}</p>
+                            </div>
+                            <small>${escapeHTML(dateLabel)}</small>
+                        </div>
+                    `;
+                })
+                .join("");
+        }
     }
 
+    /* Export Students Summary to CSV */
     function exportStudentsCsv() {
         const rows = [
             ["Name", "Email", "Materials", "Schedules", "Quiz Attempts", "Created At"]
@@ -406,6 +326,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (btn) btn.addEventListener("click", exportStudentsCsv);
     });
 
+    /* Student Breakdown Modal */
     const modal = document.getElementById("studentDetailModal");
     const closeModalBtn = document.getElementById("closeStudentModal");
 
@@ -445,9 +366,11 @@ document.addEventListener("DOMContentLoaded", function () {
             if (student.results.length > 0) {
                 student.results.slice(0, 10).forEach((res) => {
                     const li = document.createElement("li");
-                    const title = res.quizTitle || res.subject || "Quiz Attempt";
+                    const title = res.materialTitle || res.quizTitle || res.subject || "Quiz Attempt";
                     const score =
-                        res.score !== undefined && res.total !== undefined
+                        res.correctCount !== undefined && res.totalQuestions !== undefined
+                            ? `${res.correctCount}/${res.totalQuestions}`
+                            : res.score !== undefined && res.total !== undefined
                             ? `${res.score}/${res.total}`
                             : res.percentage !== undefined
                             ? `${res.percentage}%`
@@ -471,13 +394,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (tableBody) {
         tableBody.addEventListener("click", function (event) {
-            const deleteBtn = event.target.closest("[data-delete-student]");
-            if (deleteBtn) {
-                event.stopPropagation();
-                deleteStudentAccount(deleteBtn.getAttribute("data-delete-student"));
+            const viewBtn = event.target.closest("[data-view-student]");
+            if (viewBtn) {
+                openStudentModal(viewBtn.getAttribute("data-view-student"));
                 return;
             }
-
             const row = event.target.closest("tr[data-student-email]");
             if (!row) return;
             openStudentModal(row.getAttribute("data-student-email"));
@@ -500,14 +421,50 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    /* Sidebar Tab Switching (Overview / Students / Activity) */
     const navLinks = document.querySelectorAll(".admin-nav a");
+    const sections = document.querySelectorAll(".admin-section");
+
+    function activateAdminTab(targetHash, showAll = false) {
+        const cleanId = (targetHash || "#overview").replace(/^#/, "");
+
+        navLinks.forEach((item) => {
+            const linkTarget = (item.getAttribute("href") || "").replace(/^#/, "");
+            item.classList.toggle("active", linkTarget === cleanId);
+        });
+
+        if (showAll) {
+            sections.forEach((sec) => {
+                sec.hidden = false;
+            });
+            return;
+        }
+
+        sections.forEach((sec) => {
+            sec.hidden = sec.id !== cleanId;
+        });
+    }
+
     navLinks.forEach((link) => {
-        link.addEventListener("click", function () {
-            navLinks.forEach((item) => item.classList.remove("active"));
-            link.classList.add("active");
+        link.addEventListener("click", function (event) {
+            const href = link.getAttribute("href") || "";
+            if (href.startsWith("#")) {
+                event.preventDefault();
+                activateAdminTab(href, false);
+            }
         });
     });
 
+    // Default: show Overview, or show all if hash is explicitly #all
+    if (window.location.hash === "#all") {
+        activateAdminTab("#overview", true);
+    } else if (window.location.hash && document.querySelector(window.location.hash)) {
+        activateAdminTab(window.location.hash, false);
+    } else {
+        activateAdminTab("#overview", false);
+    }
+
+    /* Logout (Desktop & Mobile) */
     function handleAdminLogout() {
         localStorage.removeItem("studyMateCurrentUser");
         window.location.href = "../index.html";
@@ -517,12 +474,4 @@ document.addEventListener("DOMContentLoaded", function () {
         const btn = document.getElementById(id);
         if (btn) btn.addEventListener("click", handleAdminLogout);
     });
-
-    window.addEventListener("storage", function (event) {
-        if (!event.key || event.key.startsWith("studyMate")) {
-            loadDashboardData();
-        }
-    });
-
-    loadDashboardData();
 });
